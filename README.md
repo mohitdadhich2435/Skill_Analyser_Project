@@ -1,1 +1,1 @@
-# GreenPath AI 
+# Vernacular AI Skill-Gap Analyzer & Blue/Green-Collar Job Matcher

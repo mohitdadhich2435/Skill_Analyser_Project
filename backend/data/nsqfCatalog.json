@@ -1,0 +1,632 @@
+{
+  "electrician": {
+    "tradeKey": "electrician",
+    "tradeLabel": "Electrician / Wireman",
+    "currentTrack": "Domestic Electrician",
+    "currentSalary": 14000,
+    "matchedRole": "Solar PV Installer – Electrical (Suryamitra)",
+    "scgjCode": "QG-04-ES-02629-2024-V2-SCGJ",
+    "projectedSalary": 24500,
+    "trainingCenter": "Govt. ITI Bani Park & NSDC Solar Hub, Sitapura",
+    "inherentSkills": ["AC House Wiring", "Multimeter Diagnostics", "Circuit Safety"],
+    "requiredSkills": [
+      { "id": "ac_wiring", "name": "AC House Wiring", "radarLabel": "AC Wiring", "weight": 25, "category": "core" },
+      { "id": "multimeter", "name": "Multimeter Diagnostics", "radarLabel": "Multimeter", "weight": 18, "category": "core" },
+      { "id": "circuit_safety", "name": "Circuit Safety & PPE", "radarLabel": "Safety PPE", "weight": 17, "category": "safety" },
+      { "id": "dc_inverter", "name": "DC-to-AC String Inverters", "radarLabel": "DC Inverters", "weight": 22, "category": "specialized", "unlockedByCertId": "cert-elec-1" },
+      { "id": "net_metering", "name": "Net-Metering & Rooftop Mount", "radarLabel": "Net-Metering", "weight": 18, "category": "specialized", "unlockedByCertId": "cert-elec-2" }
+    ],
+    "microCerts": [
+      {
+        "id": "cert-elec-1",
+        "title": "PMKVY 4.0 RPL: Solar PV Inverter & DC Safety",
+        "provider": "Skill Council for Green Jobs (SIDH)",
+        "duration": "2 Weeks",
+        "cost": "₹0 (Govt Sponsored)",
+        "readinessBoost": 22,
+        "salaryBoost": 3000,
+        "unlocksSkills": ["DC-to-AC String Inverters"]
+      },
+      {
+        "id": "cert-elec-2",
+        "title": "Rooftop Structure & Net-Metering Lab",
+        "provider": "NSDC Regional Solar Hub",
+        "duration": "10 Days",
+        "cost": "₹0 (PMKVY Batch)",
+        "readinessBoost": 18,
+        "salaryBoost": 2000,
+        "unlocksSkills": ["Net-Metering & Rooftop Mount"]
+      }
+    ],
+    "jobs": [
+      {
+        "id": "job-solar-1",
+        "title": "Junior Solar PV Commissioning Tech",
+        "company": "SunGrid Renewables Pvt. Ltd.",
+        "location": "Sitapura Industrial Area",
+        "salary": "₹22,000 – ₹26,000/mo",
+        "type": "Full-Time • Immediate",
+        "minReadiness": 70
+      },
+      {
+        "id": "job-solar-2",
+        "title": "Rooftop Solar Installation Electrician",
+        "company": "Marudhara Solar EPC",
+        "location": "Vishwakarma Industrial Area",
+        "salary": "₹20,000 – ₹24,000/mo",
+        "type": "Full-Time • PMKVY Preferred",
+        "minReadiness": 60
+      }
+    ]
+  },
+  "bike_mechanic": {
+    "tradeKey": "bike_mechanic",
+    "tradeLabel": "2-Wheeler / Scooter Mechanic",
+    "currentTrack": "ICE 2-Wheeler Mechanic",
+    "currentSalary": 13000,
+    "matchedRole": "EV 2-Wheeler & Battery Service Technician",
+    "scgjCode": "2022/POW/SCGJ/06461",
+    "projectedSalary": 23500,
+    "trainingCenter": "ASDC Green Mobility Lab, Mansarovar",
+    "inherentSkills": ["Mechanical Assembly", "Brake & Suspension", "Hand Tools"],
+    "requiredSkills": [
+      { "id": "mech_assembly", "name": "Mechanical Assembly & Tools", "radarLabel": "Mech Tools", "weight": 26, "category": "core" },
+      { "id": "brake_chassis", "name": "Brake, Suspension & Hub Drive", "radarLabel": "Chassis", "weight": 18, "category": "core" },
+      { "id": "fault_check", "name": "Vehicle Fault Inspection", "radarLabel": "Diagnostics", "weight": 16, "category": "safety" },
+      { "id": "li_bms", "name": "Li-Ion Battery BMS & HV Safety", "radarLabel": "Li-Ion BMS", "weight": 24, "category": "specialized", "unlockedByCertId": "cert-ev-1" },
+      { "id": "dc_charger", "name": "DC Fast-Charger Troubleshooting", "radarLabel": "EV Chargers", "weight": 16, "category": "specialized", "unlockedByCertId": "cert-ev-2" }
+    ],
+    "microCerts": [
+      {
+        "id": "cert-ev-1",
+        "title": "EV Battery Management System (BMS) & HV Safety",
+        "provider": "ASDC & Skill India Digital",
+        "duration": "2 Weeks",
+        "cost": "₹0 (RPL Fast-Track)",
+        "readinessBoost": 24,
+        "salaryBoost": 3500,
+        "unlocksSkills": ["Li-Ion Battery BMS & HV Safety"]
+      },
+      {
+        "id": "cert-ev-2",
+        "title": "EV Charging Station Maintenance Basics",
+        "provider": "SCGJ Green Mobility Center",
+        "duration": "7 Days",
+        "cost": "₹0 (PMKVY Batch)",
+        "readinessBoost": 16,
+        "salaryBoost": 2000,
+        "unlocksSkills": ["DC Fast-Charger Troubleshooting"]
+      }
+    ],
+    "jobs": [
+      {
+        "id": "job-ev-1",
+        "title": "EV 2-Wheeler Service Technician",
+        "company": "VoltRide Mobility Hub",
+        "location": "Mansarovar EV Hub",
+        "salary": "₹21,000 – ₹25,000/mo",
+        "type": "Full-Time • Tool Kit Provided",
+        "minReadiness": 68
+      },
+      {
+        "id": "job-ev-2",
+        "title": "EV Charging Station Field Tech",
+        "company": "ChargeRaj EV Network",
+        "location": "NH-48 Corridor",
+        "salary": "₹19,500 – ₹23,000/mo",
+        "type": "Full-Time • Shift Allowance",
+        "minReadiness": 60
+      }
+    ]
+  },
+  "diesel_mechanic": {
+    "tradeKey": "diesel_mechanic",
+    "tradeLabel": "Diesel / Auto Mechanic",
+    "currentTrack": "Heavy / 4-Wheeler Diesel Tech",
+    "currentSalary": 15000,
+    "matchedRole": "EV Fleet Powertrain & Commercial Charger Tech",
+    "scgjCode": "ASC/Q1429-EV-FLEET",
+    "projectedSalary": 26500,
+    "trainingCenter": "ASDC Commercial EV & Fleet Hub",
+    "inherentSkills": ["Heavy Drivetrain", "Torque & Bearing Fitment", "Vehicle Diagnostics"],
+    "requiredSkills": [
+      { "id": "drivetrain", "name": "Heavy Drivetrain & Axle Service", "radarLabel": "Drivetrain", "weight": 25, "category": "core" },
+      { "id": "diagnostics", "name": "OBD & Electrical Fault Check", "radarLabel": "Diagnostics", "weight": 20, "category": "core" },
+      { "id": "hv_lockout", "name": "High-Voltage LOTO Safety", "radarLabel": "HV Safety", "weight": 15, "category": "safety" },
+      { "id": "ev_motor", "name": "Traction Motor & Inverter Cooling", "radarLabel": "EV Motor", "weight": 22, "category": "specialized", "unlockedByCertId": "cert-diesel-1" },
+      { "id": "ccs2_charger", "name": "CCS2 Commercial Fast Charger QA", "radarLabel": "CCS2 Charger", "weight": 18, "category": "specialized", "unlockedByCertId": "cert-diesel-2" }
+    ],
+    "microCerts": [
+      {
+        "id": "cert-diesel-1",
+        "title": "Commercial EV Powertrain & LOTO Safety",
+        "provider": "ASDC Fleet Academy",
+        "duration": "2 Weeks",
+        "cost": "₹0 (PMKVY RPL)",
+        "readinessBoost": 22,
+        "salaryBoost": 4000,
+        "unlocksSkills": ["High-Voltage LOTO Safety", "Traction Motor & Inverter Cooling"]
+      },
+      {
+        "id": "cert-diesel-2",
+        "title": "CCS2 Bus & Fleet Fast-Charger Lab",
+        "provider": "SCGJ E-Mobility Hub",
+        "duration": "10 Days",
+        "cost": "₹0 (Govt Sponsored)",
+        "readinessBoost": 18,
+        "salaryBoost": 2500,
+        "unlocksSkills": ["CCS2 Commercial Fast Charger QA"]
+      }
+    ],
+    "jobs": [
+      {
+        "id": "job-diesel-1",
+        "title": "E-Bus & Fleet Service Technician",
+        "company": "GreenLine E-Mobility Pvt. Ltd.",
+        "location": "Transport Nagar Depot",
+        "salary": "₹24,000 – ₹29,000/mo",
+        "type": "Full-Time • Depot Shift",
+        "minReadiness": 70
+      }
+    ]
+  },
+  "ac_technician": {
+    "tradeKey": "ac_technician",
+    "tradeLabel": "AC & Refrigeration Technician",
+    "currentTrack": "RAC / Appliance Mechanic",
+    "currentSalary": 14500,
+    "matchedRole": "Heat-Pump & Solar Inverter HVAC Technician",
+    "scgjCode": "ELE/Q3104-GREEN-HVAC",
+    "projectedSalary": 26000,
+    "trainingCenter": "NSDC Green HVAC & Low-GWP Cooling Hub",
+    "inherentSkills": ["Copper Brazing", "Gas Charging & Vacuum", "Compressor Diagnostics"],
+    "requiredSkills": [
+      { "id": "brazing", "name": "Copper Brazing & Pressure Test", "radarLabel": "Brazing", "weight": 24, "category": "core" },
+      { "id": "gas_charge", "name": "Vacuuming & Refrigerant Charging", "radarLabel": "Refrigerant", "weight": 22, "category": "core" },
+      { "id": "rac_safety", "name": "Flammable Refrigerant Safety", "radarLabel": "Safety", "weight": 14, "category": "safety" },
+      { "id": "r290_heatpump", "name": "R290 Eco Heat-Pump Commissioning", "radarLabel": "Heat-Pump", "weight": 22, "category": "specialized", "unlockedByCertId": "cert-ac-1" },
+      { "id": "inverter_pcb", "name": "Solar-DC Inverter HVAC Controls", "radarLabel": "Inverter PCB", "weight": 18, "category": "specialized", "unlockedByCertId": "cert-ac-2" }
+    ],
+    "microCerts": [
+      {
+        "id": "cert-ac-1",
+        "title": "Green HVAC: R290 Low-GWP & Heat-Pump Lab",
+        "provider": "ESSCI & Ozone Cell Green Hub",
+        "duration": "12 Days",
+        "cost": "₹0 (PMKVY 4.0)",
+        "readinessBoost": 22,
+        "salaryBoost": 3500,
+        "unlocksSkills": ["Flammable Refrigerant Safety", "R290 Eco Heat-Pump Commissioning"]
+      },
+      {
+        "id": "cert-ac-2",
+        "title": "Solar-DC Hybrid Inverter AC Troubleshooting",
+        "provider": "SCGJ Green Cooling Center",
+        "duration": "8 Days",
+        "cost": "₹0 (Govt Sponsored)",
+        "readinessBoost": 18,
+        "salaryBoost": 2500,
+        "unlocksSkills": ["Solar-DC Inverter HVAC Controls"]
+      }
+    ],
+    "jobs": [
+      {
+        "id": "job-ac-1",
+        "title": "Green Heat-Pump & Solar HVAC Tech",
+        "company": "EcoCool Climate Solutions",
+        "location": "Industrial Estate",
+        "salary": "₹23,500 – ₹28,500/mo",
+        "type": "Full-Time • Tool Kit",
+        "minReadiness": 68
+      }
+    ]
+  },
+  "welder": {
+    "tradeKey": "welder",
+    "tradeLabel": "Arc / MIG Welder",
+    "currentTrack": "Structural & Workshop Welder",
+    "currentSalary": 14500,
+    "matchedRole": "Solar Structure Fabricator & Wind Rigging Tech",
+    "scgjCode": "SGJ/Q0104-SOLAR-CIVIL",
+    "projectedSalary": 25000,
+    "trainingCenter": "Green Infra & Solar Fabrication Academy",
+    "inherentSkills": ["Arc / MIG Welding", "Grinding & Cutting", "Steel Fabrication"],
+    "requiredSkills": [
+      { "id": "arc_mig", "name": "Arc / MIG Structural Welding", "radarLabel": "Welding", "weight": 28, "category": "core" },
+      { "id": "steel_fab", "name": "Module Rack Cutting & Grinding", "radarLabel": "Fabrication", "weight": 20, "category": "core" },
+      { "id": "height_ppe", "name": "Work-at-Height Harness Safety", "radarLabel": "Height PPE", "weight": 18, "category": "safety", "unlockedByCertId": "cert-weld-2" },
+      { "id": "torque_align", "name": "Solar Tracker Torque Alignment", "radarLabel": "Torque Align", "weight": 20, "category": "specialized", "unlockedByCertId": "cert-weld-1" },
+      { "id": "galv_qa", "name": "Cold-Galvanizing Rust-Coat QA", "radarLabel": "Rust QA", "weight": 14, "category": "specialized", "unlockedByCertId": "cert-weld-1" }
+    ],
+    "microCerts": [
+      {
+        "id": "cert-weld-1",
+        "title": "Solar Tracker Mounting & Galvanized QA Lab",
+        "provider": "SCGJ Solar Infra Hub",
+        "duration": "10 Days",
+        "cost": "₹0 (PMKVY RPL)",
+        "readinessBoost": 24,
+        "salaryBoost": 3000,
+        "unlocksSkills": ["Solar Tracker Torque Alignment", "Cold-Galvanizing Rust-Coat QA"]
+      },
+      {
+        "id": "cert-weld-2",
+        "title": "Work-at-Height & Solar Park Rigging Safety",
+        "provider": "NSDC Safety Academy",
+        "duration": "5 Days",
+        "cost": "₹0 (Employer Sponsored)",
+        "readinessBoost": 18,
+        "salaryBoost": 2000,
+        "unlocksSkills": ["Work-at-Height Harness Safety"]
+      }
+    ],
+    "jobs": [
+      {
+        "id": "job-weld-1",
+        "title": "Solar Park Structure & Tracker Tech",
+        "company": "Thar Mega Solar EPC",
+        "location": "Solar Park Belt",
+        "salary": "₹23,000 – ₹27,500/mo",
+        "type": "Full-Time • Accommodation",
+        "minReadiness": 68
+      }
+    ]
+  },
+  "plumber": {
+    "tradeKey": "plumber",
+    "tradeLabel": "Plumber & Pipe Fitter",
+    "currentTrack": "Sanitary & Water Pipe Plumber",
+    "currentSalary": 13000,
+    "matchedRole": "Solar Water Heater & Greywater Recycling Tech",
+    "scgjCode": "PSC/Q0112-GREEN-WATER",
+    "projectedSalary": 22500,
+    "trainingCenter": "Indian Plumbing Skills Council Green Hub",
+    "inherentSkills": ["UPVC / CPVC Piping", "Valve & Pressure Check", "Leak Sealing"],
+    "requiredSkills": [
+      { "id": "pipe_fit", "name": "UPVC / CPVC & GI Pipe Fitting", "radarLabel": "Pipe Fitting", "weight": 26, "category": "core" },
+      { "id": "pressure_test", "name": "Hydro Pressure & Leak Testing", "radarLabel": "Pressure QA", "weight": 18, "category": "core" },
+      { "id": "thermal_safety", "name": "Hot-Water & Roof Safety", "radarLabel": "Safety", "weight": 16, "category": "safety" },
+      { "id": "solar_thermal", "name": "Solar Water Heater Manifold Setup", "radarLabel": "Solar Heater", "weight": 22, "category": "specialized", "unlockedByCertId": "cert-plumb-1" },
+      { "id": "greywater", "name": "Greywater & Rainwater Harvesting", "radarLabel": "Greywater", "weight": 18, "category": "specialized", "unlockedByCertId": "cert-plumb-2" }
+    ],
+    "microCerts": [
+      {
+        "id": "cert-plumb-1",
+        "title": "Solar Thermal Water Heater Installation",
+        "provider": "IPSC × SCGJ Green Water Hub",
+        "duration": "10 Days",
+        "cost": "₹0 (PMKVY 4.0)",
+        "readinessBoost": 22,
+        "salaryBoost": 2800,
+        "unlocksSkills": ["Solar Water Heater Manifold Setup"]
+      },
+      {
+        "id": "cert-plumb-2",
+        "title": "Smart Rainwater & Greywater Recycling Lab",
+        "provider": "NSDC Urban Water Kendra",
+        "duration": "7 Days",
+        "cost": "₹0 (Govt Sponsored)",
+        "readinessBoost": 18,
+        "salaryBoost": 2000,
+        "unlocksSkills": ["Greywater & Rainwater Harvesting"]
+      }
+    ],
+    "jobs": [
+      {
+        "id": "job-plumb-1",
+        "title": "Solar Thermal & Water Conservation Tech",
+        "company": "JalSetu Green Buildings",
+        "location": "Urban Housing Cluster",
+        "salary": "₹20,500 – ₹24,500/mo",
+        "type": "Full-Time • Immediate",
+        "minReadiness": 65
+      }
+    ]
+  },
+  "agri_pump": {
+    "tradeKey": "agri_pump",
+    "tradeLabel": "Agri-Pump & Submersible Motor Tech",
+    "currentTrack": "Conventional Pump Operator",
+    "currentSalary": 11500,
+    "matchedRole": "PM-KUSUM Solar Water Pumping Junior Tech",
+    "scgjCode": "SGJ/Q0108-PM-KUSUM",
+    "projectedSalary": 21500,
+    "trainingCenter": "PM-KUSUM District Skill Kendra",
+    "inherentSkills": ["Submersible Motors", "Pipe & Flange Fitting", "Starter Panels"],
+    "requiredSkills": [
+      { "id": "sub_motor", "name": "Submersible Motor & Borewell Pull", "radarLabel": "Pump Motors", "weight": 26, "category": "core" },
+      { "id": "starter_panel", "name": "Starter & Relay Wiring", "radarLabel": "Starter Panel", "weight": 20, "category": "core" },
+      { "id": "field_earthing", "name": "Copper Earthing & Lightning Safety", "radarLabel": "Earthing", "weight": 16, "category": "safety", "unlockedByCertId": "cert-pump-2" },
+      { "id": "vfd_drive", "name": "Solar VFD Controller Programming", "radarLabel": "VFD Control", "weight": 22, "category": "specialized", "unlockedByCertId": "cert-pump-1" },
+      { "id": "pv_sizing", "name": "3HP/5HP PV Array Sizing", "radarLabel": "PV Sizing", "weight": 16, "category": "specialized", "unlockedByCertId": "cert-pump-1" }
+    ],
+    "microCerts": [
+      {
+        "id": "cert-pump-1",
+        "title": "PM-KUSUM Solar Pump Controller & VFD Lab",
+        "provider": "SCGJ Suryamitra Portal",
+        "duration": "12 Days",
+        "cost": "₹0 (Free Govt Batch)",
+        "readinessBoost": 24,
+        "salaryBoost": 2500,
+        "unlocksSkills": ["Solar VFD Controller Programming", "3HP/5HP PV Array Sizing"]
+      },
+      {
+        "id": "cert-pump-2",
+        "title": "Agricultural Solar Earthing & Lightning Safety",
+        "provider": "State Renewable Skill Lab",
+        "duration": "5 Days",
+        "cost": "₹0 (District Scheme)",
+        "readinessBoost": 16,
+        "salaryBoost": 1500,
+        "unlocksSkills": ["Copper Earthing & Lightning Safety"]
+      }
+    ],
+    "jobs": [
+      {
+        "id": "job-pump-1",
+        "title": "PM-KUSUM Solar Pump Field Technician",
+        "company": "KisanSurya Agri Solutions",
+        "location": "Tehsil & Rural Solar Belt",
+        "salary": "₹19,500 – ₹23,000/mo",
+        "type": "Full-Time • Travel Allowance",
+        "minReadiness": 65
+      }
+    ]
+  },
+  "fitter": {
+    "tradeKey": "fitter",
+    "tradeLabel": "ITI Fitter & Mechanical Assembler",
+    "currentTrack": "Industrial Fitter",
+    "currentSalary": 14000,
+    "matchedRole": "Utility Solar Tracker & Wind Mechanical Tech",
+    "scgjCode": "SGJ/Q0106-WIND-MECH",
+    "projectedSalary": 25500,
+    "trainingCenter": "NSDC Industrial & Wind Mechanical Hub",
+    "inherentSkills": ["Blueprint Reading", "Precision Fitting", "Torque Wrench Handling"],
+    "requiredSkills": [
+      { "id": "blueprint", "name": "Engineering Blueprint Reading", "radarLabel": "Blueprint", "weight": 24, "category": "core" },
+      { "id": "precision_fit", "name": "Bearing, Gearbox & Shaft Fitting", "radarLabel": "Mech Fitting", "weight": 24, "category": "core" },
+      { "id": "rigging_ppe", "name": "Rigging & Crane Signal Safety", "radarLabel": "Rigging PPE", "weight": 14, "category": "safety" },
+      { "id": "tracker_act", "name": "Single-Axis Solar Tracker Actuators", "radarLabel": "Tracker Drive", "weight": 20, "category": "specialized", "unlockedByCertId": "cert-fit-1" },
+      { "id": "hydraulic_qa", "name": "Hydraulic Torque & Pitch QA", "radarLabel": "Torque QA", "weight": 18, "category": "specialized", "unlockedByCertId": "cert-fit-2" }
+    ],
+    "microCerts": [
+      {
+        "id": "cert-fit-1",
+        "title": "Single-Axis Solar Tracker & Drive Assembly",
+        "provider": "SCGJ Utility Solar Academy",
+        "duration": "10 Days",
+        "cost": "₹0 (PMKVY RPL)",
+        "readinessBoost": 20,
+        "salaryBoost": 3000,
+        "unlocksSkills": ["Single-Axis Solar Tracker Actuators"]
+      },
+      {
+        "id": "cert-fit-2",
+        "title": "Wind Nacelle Torque & Pitch Maintenance",
+        "provider": "NIWE × NSDC Wind Lab",
+        "duration": "10 Days",
+        "cost": "₹0 (Govt Sponsored)",
+        "readinessBoost": 18,
+        "salaryBoost": 2500,
+        "unlocksSkills": ["Hydraulic Torque & Pitch QA"]
+      }
+    ],
+    "jobs": [
+      {
+        "id": "job-fit-1",
+        "title": "Solar Tracker & Wind Mechanical Tech",
+        "company": "ReNew Infra Partners",
+        "location": "RIICO / Solar Park Zone",
+        "salary": "₹23,000 – ₹27,500/mo",
+        "type": "Full-Time • Hostel Provided",
+        "minReadiness": 70
+      }
+    ]
+  },
+  "mason": {
+    "tradeKey": "mason",
+    "tradeLabel": "Mason / Construction Rajmistri",
+    "currentTrack": "Building & Civil Mason",
+    "currentSalary": 13500,
+    "matchedRole": "Cool-Roof, Green Building & Solar Ballast Tech",
+    "scgjCode": "CON/Q0108-GREEN-MASON",
+    "projectedSalary": 22500,
+    "trainingCenter": "CSDCI Green Building & Solar Civil Hub",
+    "inherentSkills": ["RCC & Brick Masonry", "Plumb & Level Alignment", "Waterproofing"],
+    "requiredSkills": [
+      { "id": "masonry", "name": "RCC Anchor & Civil Foundation", "radarLabel": "Foundation", "weight": 26, "category": "core" },
+      { "id": "level_align", "name": "Spirit Level & Slope Alignment", "radarLabel": "Alignment", "weight": 20, "category": "core" },
+      { "id": "site_safety", "name": "Scaffold & Roof Edge Safety", "radarLabel": "Site PPE", "weight": 16, "category": "safety" },
+      { "id": "cool_roof", "name": "Solar-Reflective Cool Roof Coating", "radarLabel": "Cool Roof", "weight": 20, "category": "specialized", "unlockedByCertId": "cert-mason-1" },
+      { "id": "ballast_mount", "name": "Non-Penetrating Solar Ballast Blocks", "radarLabel": "Solar Ballast", "weight": 18, "category": "specialized", "unlockedByCertId": "cert-mason-2" }
+    ],
+    "microCerts": [
+      {
+        "id": "cert-mason-1",
+        "title": "Cool-Roof Thermal Insulation & Waterproofing",
+        "provider": "CSDCI Green Construction Hub",
+        "duration": "7 Days",
+        "cost": "₹0 (PMKVY 4.0)",
+        "readinessBoost": 20,
+        "salaryBoost": 2500,
+        "unlocksSkills": ["Solar-Reflective Cool Roof Coating"]
+      },
+      {
+        "id": "cert-mason-2",
+        "title": "Rooftop Solar Civil Ballast & Anchor Lab",
+        "provider": "SCGJ Solar Civil Cell",
+        "duration": "7 Days",
+        "cost": "₹0 (Govt Sponsored)",
+        "readinessBoost": 18,
+        "salaryBoost": 2000,
+        "unlocksSkills": ["Non-Penetrating Solar Ballast Blocks"]
+      }
+    ],
+    "jobs": [
+      {
+        "id": "job-mason-1",
+        "title": "Green Building & Solar Ballast Lead",
+        "company": "Harit Nirman Infra",
+        "location": "Metro & Smart City Sites",
+        "salary": "₹20,500 – ₹24,000/mo",
+        "type": "Full-Time • Safety Kit",
+        "minReadiness": 65
+      }
+    ]
+  },
+  "electronics_repair": {
+    "tradeKey": "electronics_repair",
+    "tradeLabel": "Electronics / Mobile / PCB Repair Tech",
+    "currentTrack": "Electronics Service Technician",
+    "currentSalary": 14000,
+    "matchedRole": "Smart Energy Meter & Solar Inverter PCB Tech",
+    "scgjCode": "SGJ/Q0115-SMART-GRID",
+    "projectedSalary": 25500,
+    "trainingCenter": "NSDC Smart Power & RDSS Hub",
+    "inherentSkills": ["PCB Soldering", "Component Diagnostics", "Digital Multimeter"],
+    "requiredSkills": [
+      { "id": "pcb_solder", "name": "SMD / PCB Soldering & Testing", "radarLabel": "PCB Repair", "weight": 26, "category": "core" },
+      { "id": "meter_check", "name": "Single/3-Phase Meter Continuity", "radarLabel": "Metering", "weight": 20, "category": "core" },
+      { "id": "esd_safety", "name": "ESD & Live Panel Safety", "radarLabel": "ESD Safety", "weight": 14, "category": "safety" },
+      { "id": "nb_iot", "name": "NB-IoT / RF Smart Meter Pairing", "radarLabel": "IoT Pairing", "weight": 22, "category": "specialized", "unlockedByCertId": "cert-elec-rep-1" },
+      { "id": "mppt_board", "name": "Solar MPPT & Inverter Board QA", "radarLabel": "MPPT PCB", "weight": 18, "category": "specialized", "unlockedByCertId": "cert-elec-rep-2" }
+    ],
+    "microCerts": [
+      {
+        "id": "cert-elec-rep-1",
+        "title": "RDSS Smart Meter NB-IoT & RF Commissioning",
+        "provider": "Power Sector Skill Council",
+        "duration": "12 Days",
+        "cost": "₹0 (Govt RDSS Track)",
+        "readinessBoost": 22,
+        "salaryBoost": 3200,
+        "unlocksSkills": ["NB-IoT / RF Smart Meter Pairing"]
+      },
+      {
+        "id": "cert-elec-rep-2",
+        "title": "Solar Inverter & MPPT Board Repair Lab",
+        "provider": "SCGJ Electronics Hub",
+        "duration": "8 Days",
+        "cost": "₹0 (Free RPL)",
+        "readinessBoost": 18,
+        "salaryBoost": 2500,
+        "unlocksSkills": ["Solar MPPT & Inverter Board QA"]
+      }
+    ],
+    "jobs": [
+      {
+        "id": "job-elrep-1",
+        "title": "Smart Meter Field Commissioning Tech",
+        "company": "IntelliGrid Metering Systems",
+        "location": "City Discom Zones",
+        "salary": "₹23,000 – ₹27,000/mo",
+        "type": "Full-Time • Tablet Provided",
+        "minReadiness": 68
+      }
+    ]
+  },
+  "lineman": {
+    "tradeKey": "lineman",
+    "tradeLabel": "Lineman / LT-HT Cable Tech",
+    "currentTrack": "Power Distribution Lineman",
+    "currentSalary": 14500,
+    "matchedRole": "Solar Microgrid & Net-Metering Distribution Tech",
+    "scgjCode": "PSS/Q0102-MICROGRID",
+    "projectedSalary": 25000,
+    "trainingCenter": "Power Sector Microgrid Training Hub",
+    "inherentSkills": ["LT/HT Pole Cabling", "Fuse & Transformer Check", "Arc Flash PPE"],
+    "requiredSkills": [
+      { "id": "lt_cabling", "name": "LT/HT Overhead & ABC Cabling", "radarLabel": "LT/HT Cable", "weight": 26, "category": "core" },
+      { "id": "feeder_check", "name": "Distribution Box & Phase Balance", "radarLabel": "Phase Check", "weight": 20, "category": "core" },
+      { "id": "arc_ppe", "name": "Arc-Flash & Shutdown LOTO", "radarLabel": "Arc Safety", "weight": 18, "category": "safety" },
+      { "id": "bi_meter", "name": "Bi-Directional Solar Net-Metering", "radarLabel": "Net-Meter", "weight": 20, "category": "specialized", "unlockedByCertId": "cert-line-1" },
+      { "id": "microgrid_sync", "name": "Village Microgrid Battery Sync", "radarLabel": "Microgrid", "weight": 16, "category": "specialized", "unlockedByCertId": "cert-line-2" }
+    ],
+    "microCerts": [
+      {
+        "id": "cert-line-1",
+        "title": "Bi-Directional Net-Metering & Rooftop Tie-In",
+        "provider": "PSSC × SCGJ",
+        "duration": "10 Days",
+        "cost": "₹0 (PMKVY 4.0)",
+        "readinessBoost": 20,
+        "salaryBoost": 2800,
+        "unlocksSkills": ["Bi-Directional Solar Net-Metering"]
+      },
+      {
+        "id": "cert-line-2",
+        "title": "Rural Solar Microgrid Feeder Operations",
+        "provider": "NSDC Energy Academy",
+        "duration": "7 Days",
+        "cost": "₹0 (Govt Sponsored)",
+        "readinessBoost": 16,
+        "salaryBoost": 2200,
+        "unlocksSkills": ["Village Microgrid Battery Sync"]
+      }
+    ],
+    "jobs": [
+      {
+        "id": "job-line-1",
+        "title": "Solar Microgrid & Net-Meter Tech",
+        "company": "GramUrja Microgrids",
+        "location": "District Feeder Cluster",
+        "salary": "₹22,500 – ₹26,500/mo",
+        "type": "Full-Time • Field Allowance",
+        "minReadiness": 70
+      }
+    ]
+  },
+  "carpenter": {
+    "tradeKey": "carpenter",
+    "tradeLabel": "Carpenter / Wood & Framing Tech",
+    "currentTrack": "Building & Timber Carpenter",
+    "currentSalary": 13500,
+    "matchedRole": "Eco-Modular Timber & Solar Roof Truss Tech",
+    "scgjCode": "FFSC/Q0105-GREEN-FRAME",
+    "projectedSalary": 22000,
+    "trainingCenter": "FFSC Green Carpentry & Prefab Lab",
+    "inherentSkills": ["Precision Measuring", "Power Saw & Drilling", "Roof Truss Framing"],
+    "requiredSkills": [
+      { "id": "measure_cut", "name": "Precision Layout & Power Saw", "radarLabel": "Precision", "weight": 26, "category": "core" },
+      { "id": "truss_frame", "name": "Roof Truss & Shuttering Framing", "radarLabel": "Roof Frame", "weight": 22, "category": "core" },
+      { "id": "dust_ppe", "name": "Workshop Dust & Blade PPE", "radarLabel": "Safety", "weight": 14, "category": "safety" },
+      { "id": "prefab_insul", "name": "Insulated Eco-Prefab Wall Panels", "radarLabel": "Eco Prefab", "weight": 20, "category": "specialized", "unlockedByCertId": "cert-carp-1" },
+      { "id": "roof_load", "name": "Solar Roof Load & Flashing Seal", "radarLabel": "Roof Seal", "weight": 18, "category": "specialized", "unlockedByCertId": "cert-carp-2" }
+    ],
+    "microCerts": [
+      {
+        "id": "cert-carp-1",
+        "title": "Sustainable Bamboo & Eco-Prefab Framing",
+        "provider": "FFSC × NSDC Green Hub",
+        "duration": "10 Days",
+        "cost": "₹0 (PMKVY 4.0)",
+        "readinessBoost": 20,
+        "salaryBoost": 2500,
+        "unlocksSkills": ["Insulated Eco-Prefab Wall Panels"]
+      },
+      {
+        "id": "cert-carp-2",
+        "title": "Solar Roof Flashing & Load Support",
+        "provider": "SCGJ Building Tech Cell",
+        "duration": "6 Days",
+        "cost": "₹0 (Govt Sponsored)",
+        "readinessBoost": 18,
+        "salaryBoost": 2000,
+        "unlocksSkills": ["Solar Roof Load & Flashing Seal"]
+      }
+    ],
+    "jobs": [
+      {
+        "id": "job-carp-1",
+        "title": "Eco-Prefab & Solar Roof Frame Tech",
+        "company": "Prakriti Modular Homes",
+        "location": "Industrial Park",
+        "salary": "₹20,000 – ₹24,000/mo",
+        "type": "Full-Time • Immediate",
+        "minReadiness": 65
+      }
+    ]
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "electrician": [
+    {
+      "id": "q1",
+      "questionEn": "Before touching a rooftop solar DC string, what must you verify first?",
+      "questionHi": "रूफटॉप सोलर DC तार छूने से पहले सबसे पहले क्या जांचना ज़रूरी है?",
+      "options": [
+        { "id": "a", "labelEn": "Turn OFF DC isolator & wear insulated gloves", "labelHi": "DC आइसोलेटर बंद करें और इंसुलेटेड दस्ताने पहनें" },
+        { "id": "b", "labelEn": "Pour water on the panel glass", "labelHi": "पैनल के शीशे पर पानी डालें" },
+        { "id": "c", "labelEn": "Disconnect only the house main bulb", "labelHi": "केवल घर का एक बल्ब बंद करें" }
+      ],
+      "correctOptionId": "a"
+    },
+    {
+      "id": "q2",
+      "questionEn": "Which instrument checks open-circuit voltage (Voc) of a solar string?",
+      "questionHi": "सोलर पैनल के ओपन-सर्किट वोल्टेज (Voc) को किस मीटर से नापा जाता है?",
+      "options": [
+        { "id": "a", "labelEn": "Pressure gauge", "labelHi": "प्रेशर गेज" },
+        { "id": "b", "labelEn": "Digital Multimeter set to DC Volts", "labelHi": "DC वोल्ट पर सेट डिजिटल मल्टीमीटर" },
+        { "id": "c", "labelEn": "Spirit level", "labelHi": "स्पिरिट लेवल" }
+      ],
+      "correctOptionId": "b"
+    },
+    {
+      "id": "q3",
+      "questionEn": "Why is proper copper earthing connected to solar panel frames?",
+      "questionHi": "सोलर पैनल के एल्युमिनियम फ्रेम को कॉपर अर्थिंग से क्यों जोड़ा जाता है?",
+      "options": [
+        { "id": "a", "labelEn": "To increase sunlight", "labelHi": "धूप बढ़ाने के लिए" },
+        { "id": "b", "labelEn": "To protect against electric shock & lightning", "labelHi": "करंट के झटके और आकाशीय बिजली से बचाव के लिए" },
+        { "id": "c", "labelEn": "To cool down wires", "labelHi": "तारों को ठंडा रखने के लिए" }
+      ],
+      "correctOptionId": "b"
+    }
+  ],
+  "bike_mechanic": [
+    {
+      "id": "q1",
+      "questionEn": "Which safety gear is mandatory before opening a 48V–72V EV Lithium battery pack?",
+      "questionHi": "48V–72V ईवी लिथियम बैटरी पैक खोलने से पहले कौन सा सेफ्टी गियर ज़रूरी है?",
+      "options": [
+        { "id": "a", "labelEn": "High-voltage insulated gloves & safety goggles", "labelHi": "हाई-वोल्टेज इंसुलेटेड ग्लव्स और सेफ्टी चश्मा" },
+        { "id": "b", "labelEn": "Normal cotton cloth gloves", "labelHi": "साधारण सूती कपड़े के दस्ताने" },
+        { "id": "c", "labelEn": "No gloves needed under 100V", "labelHi": "100V से नीचे दस्ताने ज़रूरी नहीं" }
+      ],
+      "correctOptionId": "a"
+    },
+    {
+      "id": "q2",
+      "questionEn": "What does the BMS (Battery Management System) inside an EV battery protect against?",
+      "questionHi": "EV बैटरी के अंदर लगा BMS किस खतरे से बचाता है?",
+      "options": [
+        { "id": "a", "labelEn": "Tire puncture", "labelHi": "टायर पंचर से" },
+        { "id": "b", "labelEn": "Overcharging, deep discharge & overheating", "labelHi": "ओवरचार्जिंग, ज़्यादा डिस्चार्ज और ओवरहीटिंग से" },
+        { "id": "c", "labelEn": "Brake pad wear", "labelHi": "ब्रेक पैड घिसने से" }
+      ],
+      "correctOptionId": "b"
+    },
+    {
+      "id": "q3",
+      "questionEn": "What should you NEVER use on a Lithium-ion battery fire?",
+      "questionHi": "लिथियम-आयन बैटरी में आग लगने पर किस चीज़ का इस्तेमाल कभी नहीं करना चाहिए?",
+      "options": [
+        { "id": "a", "labelEn": "Small splash of plain tap water on live terminals", "labelHi": "चालू टर्मिनल पर थोड़ा सा नल का पानी डालना" },
+        { "id": "b", "labelEn": "Class D / CO2 / specialized EV fire extinguisher", "labelHi": "CO2 या विशेष EV अग्निशामक" },
+        { "id": "c", "labelEn": "Isolating the vehicle outdoors", "labelHi": "गाड़ी को खुली जगह में अलग करना" }
+      ],
+      "correctOptionId": "a"
+    }
+  ],
+  "ac_technician": [
+    {
+      "id": "q1",
+      "questionEn": "Why must an AC system be vacuumed with a vacuum pump before gas charging?",
+      "questionHi": "AC में गैस भरने से पहले वैक्यूम पंप से वैक्यूम करना क्यों ज़रूरी है?",
+      "options": [
+        { "id": "a", "labelEn": "To remove air & moisture so cooling stays efficient", "labelHi": "पाइप से हवा और नमी निकालने के लिए ताकि कूलिंग सही रहे" },
+        { "id": "b", "labelEn": "To paint the copper pipe", "labelHi": "कॉपर पाइप पेंट करने के लिए" },
+        { "id": "c", "labelEn": "To make the fan spin faster", "labelHi": "पंखा तेज़ चलाने के लिए" }
+      ],
+      "correctOptionId": "a"
+    },
+    {
+      "id": "q2",
+      "questionEn": "When servicing R290 or R32 eco-refrigerant units, what precaution is critical?",
+      "questionHi": "R290 या R32 इको-रेफ्रिजरेंट AC की सर्विस करते समय क्या सावधानी सबसे ज़रूरी है?",
+      "options": [
+        { "id": "a", "labelEn": "Keep flames/sparks away & ensure ventilation", "labelHi": "आग/चिंगारी दूर रखें और हवा का वेंटिलेशन रखें" },
+        { "id": "b", "labelEn": "Weld with gas still inside", "labelHi": "गैस अंदर रहते हुए वेल्डिंग करें" },
+        { "id": "c", "labelEn": "Close all windows", "labelHi": "सारी खिड़कियाँ बंद कर दें" }
+      ],
+      "correctOptionId": "a"
+    },
+    {
+      "id": "q3",
+      "questionEn": "How do you check for micro-leaks after brazing copper joints?",
+      "questionHi": "कॉपर जोड़ ब्रेज़िंग करने के बाद माइक्रो-लीक कैसे जांचा जाता है?",
+      "options": [
+        { "id": "a", "labelEn": "Pressurize with dry Nitrogen & check with soap foam", "labelHi": "ड्राई नाइट्रोजन प्रेशर और साबुन के झाग से" },
+        { "id": "b", "labelEn": "Use oxygen gas pressure", "labelHi": "ऑक्सीजन गैस के प्रेशर से" },
+        { "id": "c", "labelEn": "Only look from far away", "labelHi": "केवल दूर से देखकर" }
+      ],
+      "correctOptionId": "a"
+    }
+  ],
+  "default": [
+    {
+      "id": "q1",
+      "questionEn": "Before starting work on any energized site or elevated structure, what comes first?",
+      "questionHi": "किसी भी बिजली या ऊंचाई वाली साइट पर काम शुरू करने से पहले सबसे पहला कदम क्या है?",
+      "options": [
+        { "id": "a", "labelEn": "Wear PPE (helmet, gloves, shoes) & verify isolation/LOTO", "labelHi": "PPE (हेलमेट, दस्ताने, जूते) पहनें और LOTO/सप्लाई बंद चेक करें" },
+        { "id": "b", "labelEn": "Start immediately to save time", "labelHi": "समय बचाने के लिए बिना जांच काम शुरू करें" },
+        { "id": "c", "labelEn": "Work barefoot for better grip", "labelHi": "अच्छी पकड़ के लिए नंगे पैर काम करें" }
+      ],
+      "correctOptionId": "a"
+    },
+    {
+      "id": "q2",
+      "questionEn": "Why do Green-Tech EPC employers check torque / tightening specs on joints?",
+      "questionHi": "ग्रीन-टेक कंपनियाँ बोल्ट, पाइप या तार के जोड़ों की सही कसावट (टॉर्क) क्यों जांचती हैं?",
+      "options": [
+        { "id": "a", "labelEn": "To prevent loose sparks, leaks, or wind failure over 25 years", "labelHi": "ताकि 25 साल तक स्पार्किंग, लीकेज या तेज़ हवा में टूट-फूट न हो" },
+        { "id": "b", "labelEn": "Only for visual shine", "labelHi": "सिर्फ देखने में अच्छा लगने के लिए" },
+        { "id": "c", "labelEn": "To increase weight", "labelHi": "वजन बढ़ाने के लिए" }
+      ],
+      "correctOptionId": "a"
+    },
+    {
+      "id": "q3",
+      "questionEn": "If you spot a damaged cable or unsafe scaffold on site, what is the right action?",
+      "questionHi": "यदि साइट पर कटा हुआ तार या कमज़ोर पाड़ (स्कैफोल्ड) दिखे, तो सही कदम क्या है?",
+      "options": [
+        { "id": "a", "labelEn": "Stop work, tag the hazard, and inform the site supervisor", "labelHi": "काम रोकें, खतरे को चिन्हित करें और सुपरवाइज़र को तुरंत बताएं" },
+        { "id": "b", "labelEn": "Ignore it and continue", "labelHi": "अनदेखा करके काम जारी रखें" },
+        { "id": "c", "labelEn": "Cover it with dry mud", "labelHi": "सूखी मिट्टी से ढक दें" }
+      ],
+      "correctOptionId": "a"
+    }
+  ]
+}

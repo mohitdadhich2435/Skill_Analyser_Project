@@ -4,11 +4,12 @@ import {
   ShieldCheck, TrendingUp, MapPin, CheckCircle2, QrCode, Volume2
 } from 'lucide-react';
 import { startVoiceRecognition, type SpeechRecognitionInstance } from '../utils/voice';
-import type { RajasthanOpportunities, SupportedLang } from '../types/profile';
+import type { BackendCatalog, RajasthanOpportunities, SupportedLang } from '../types/profile';
 
 interface VoiceOrbProps {
   lang: SupportedLang;
   opportunities: RajasthanOpportunities | null;
+  catalog: BackendCatalog | null;
   onAnalyze: (text: string, district: string, experienceYears: number) => void;
   isLoading: boolean;
   pipelineStep: number;
@@ -84,6 +85,7 @@ const TRADE_CARDS = [
 export default function VoiceOrb({
   lang,
   opportunities,
+  catalog,
   onAnalyze,
   isLoading,
   pipelineStep
@@ -94,6 +96,9 @@ export default function VoiceOrb({
   const [experienceYears, setExperienceYears] = useState(2);
   const [errorMsg, setErrorMsg] = useState('');
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+
+  const districts = catalog?.districts ?? DISTRICTS;
+  const tradeCount = catalog?.trades.length ?? 12;
 
   const isHindi = lang === 'hi-IN';
   const isHinglish = lang === 'hinglish';
@@ -226,7 +231,7 @@ export default function VoiceOrb({
             <label className="context-field">
               <span>{isHindi ? 'जिला चुनें (District)' : 'District'}</span>
               <select value={district} onChange={(e) => setDistrict(e.target.value)}>
-                {DISTRICTS.map((d) => (
+                {districts.map((d) => (
                   <option key={d} value={d}>{d}</option>
                 ))}
               </select>
@@ -282,11 +287,12 @@ export default function VoiceOrb({
           {/* 6 Visual Trade Cards */}
           <div className="trade-cards-block">
             <div className="trade-cards-head">
-              <span>{isHindi ? 'या अपना ट्रेड चुनें (1-टैप जांच):' : 'Or Tap Your Trade (12+ NSQF Roles Supported):'}</span>
+              <span>{isHindi ? `या अपना ट्रेड चुनें (${tradeCount} NSQF भूमिकाएँ):` : `Or Tap Your Trade (${tradeCount} NSQF Roles Supported):`}</span>
             </div>
             <div className="trade-cards-grid">
               {TRADE_CARDS.map((card) => {
                 const Icon = card.icon;
+                const liveRole = catalog?.trades.find((t) => t.tradeKey === card.id)?.matchedRole;
                 return (
                   <button
                     type="button"
@@ -298,7 +304,7 @@ export default function VoiceOrb({
                     <div className="trade-tile-icon"><Icon size={18} /></div>
                     <div>
                       <strong>{isHindi ? card.titleHi : card.titleEn}</strong>
-                      <span>→ {card.target}</span>
+                      <span>→ {liveRole ? liveRole.split('(')[0].trim() : card.target}</span>
                     </div>
                   </button>
                 );

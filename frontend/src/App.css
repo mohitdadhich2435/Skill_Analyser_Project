@@ -1456,6 +1456,346 @@ body {
   cursor: pointer;
 }
 
+/* Navbar Auth Buttons & Capability Calibrator */
+.nav-auth-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-nav-sm {
+  padding: 6px 11px;
+  font-size: 0.78rem;
+  border-radius: 9px;
+}
+
+.user-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--forest-tint);
+  border: 1px solid var(--forest-border);
+  color: var(--forest);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.auth-modal-card {
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.auth-tabs {
+  display: inline-flex;
+  gap: 4px;
+  background: var(--surface-subtle);
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  margin-bottom: 14px;
+  margin-right: 36px;
+}
+
+.auth-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-tabs button.active {
+  background: #ffffff;
+  color: var(--forest);
+  box-shadow: var(--shadow-sm);
+}
+
+.form-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.modal-form select {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  font-size: 0.9rem;
+  color: var(--ink);
+  background: #ffffff;
+}
+
+.cap-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cap-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.knowledge-level-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.knowledge-level-pills button {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--ink-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.knowledge-level-pills button.active {
+  background: var(--forest);
+  color: #ffffff;
+  border-color: var(--forest);
+}
+
+.skill-select-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--ink-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.skill-select-chip.active {
+  background: var(--forest-tint);
+  color: var(--forest);
+  border-color: var(--forest);
+}
+
+.demo-login-box {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.demo-login-box > span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.demo-login-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.demo-user-btn {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.demo-user-btn:hover {
+  border-color: var(--forest);
+  background: var(--forest-tint);
+}
+
+.demo-user-btn strong {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+.demo-user-btn span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--forest);
+  text-transform: capitalize;
+}
+
+.radar-header-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.radar-header-flex h4 {
+  margin-bottom: 0;
+}
+
+.calibrator-pills {
+  display: inline-flex;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.calibrator-pills button {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.calibrator-pills button.active {
+  background: var(--forest);
+  color: #ffffff;
+}
+
+/* Authenticated Transformed Navbar Tabs & Personal Tracker */
+.auth-nav-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.auth-nav-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.auth-nav-tabs button.active {
+  background: var(--forest);
+  color: #ffffff;
+}
+
+.member-welcome-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 13px 18px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid var(--forest-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.member-welcome-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.member-badge-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--forest-tint);
+  color: var(--forest);
+  display: grid;
+  place-items: center;
+}
+
+.member-welcome-left strong {
+  display: block;
+  font-size: 0.94rem;
+  color: var(--ink);
+}
+
+.member-welcome-left span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.member-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tracker-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tracker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tracker-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.tracker-item-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.tracker-item-right strong {
+  color: var(--forest);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 1080px) {
+  .navbar {
+    height: auto;
+    padding: 10px 16px;
+  }
+  .navbar-inner {
+    flex-wrap: wrap;
+  }
+}
+
 .modal-form {
   display: flex;
   flex-direction: column;

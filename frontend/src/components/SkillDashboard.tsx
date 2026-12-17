@@ -13,19 +13,24 @@ import { enqueuePendingApplication } from '../utils/offlineQueue';
 import type {
   CandidateApplication,
   GreenJob,
+  KnowledgeLevel,
   PendingOfflineApplication,
   SkillProfile,
   SupportedLang,
-  TradeQuestion
+  TradeQuestion,
+  UserAccount
 } from '../types/profile';
 
 interface SkillDashboardProps {
   profile: SkillProfile;
+  currentUser: UserAccount | null;
   lang: SupportedLang;
   isOnline: boolean;
   pendingApps: PendingOfflineApplication[];
   onPendingChange: (next: PendingOfflineApplication[]) => void;
   onProfileUpdate: (updated: SkillProfile) => void;
+  onUserUpdate: (updated: UserAccount) => void;
+  onOpenAuth: () => void;
   onReset: () => void;
 }
 
@@ -33,22 +38,29 @@ const WORKER_CONTACT_KEY = 'greensetu_worker_contact';
 
 export default function SkillDashboard({
   profile,
+  currentUser,
   lang,
   isOnline,
   pendingApps,
   onPendingChange,
   onProfileUpdate,
+  onUserUpdate,
+  onOpenAuth,
   onReset
 }: SkillDashboardProps) {
-  const [selectedCertIds, setSelectedCertIds] = useState<string[]>([]);
+  const [selectedCertIds, setSelectedCertIds] = useState<string[]>(
+    () => profile.selectedCertIds ?? []
+  );
   const [submittedApps, setSubmittedApps] = useState<CandidateApplication[]>([]);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [showPassport, setShowPassport] = useState(false);
+  const [isCalibrating, setIsCalibrating] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
 
-  // Progressive Onboarding Apply Modal state
+  // Progressive Onboarding Apply Modal state (pre-filled when signed in)
   const [applyTargetJob, setApplyTargetJob] = useState<GreenJob | null>(null);
   const [workerName, setWorkerName] = useState<string>(() => {
+    if (currentUser?.name) return currentUser.name;
     try {
       const saved = JSON.parse(window.localStorage.getItem(WORKER_CONTACT_KEY) || '{}');
       return saved.name || '';
@@ -57,6 +69,7 @@ export default function SkillDashboard({
     }
   });
   const [workerPhone, setWorkerPhone] = useState<string>(() => {
+    if (currentUser?.phoneOrEmail) return currentUser.phoneOrEmail;
     try {
       const saved = JSON.parse(window.localStorage.getItem(WORKER_CONTACT_KEY) || '{}');
       return saved.phone || '';
@@ -111,10 +124,39 @@ export default function SkillDashboard({
     };
   }, [profile.candidateId, pendingApps.length]);
 
+  const handleCalibrateKnowledge = async (nextLevel: KnowledgeLevel) => {
+    if (!currentUser) {
+      onOpenAuth();
+      return;
+    }
+    setIsCalibrating(true);
+    try {
+      const res = await apiClient.updateUserCapabilities({
+        tradeKey: profile.tradeKey,
+        knowledgeLevel: nextLevel,
+        experienceYears: profile.experienceYears
+      });
+      onUserUpdate(res.user);
+      onProfileUpdate(res.profile);
+      setSelectedCertIds([]);
+      triggerToast(`📊 Radar Chart rebuilt for ${nextLevel} capability level!`);
+    } catch (err) {
+      triggerToast(err instanceof Error ? err.message : 'Could not update capability');
+    } finally {
+      setIsCalibrating(false);
+    }
+  };
+
   const toggleCert = (id: string) => {
-    setSelectedCertIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    const next = selectedCertIds.includes(id)
+      ? selectedCertIds.filter((item) => item !== id)
+      : [...selectedCertIds, id];
+    setSelectedCertIds(next);
+    onProfileUpdate({ ...profile, selectedCertIds: next });
+
+    if (navigator.onLine && isOnline) {
+      apiClient.updateCandidateCerts(profile.candidateId, next).catch(() => {});
+    }
   };
 
   const activeCerts = profile.microCerts.filter((c) => selectedCertIds.includes(c.id));
@@ -378,12 +420,25 @@ export default function SkillDashboard({
           </div>
 
           <div className="radar-box">
-            <div className="radar-header">
+            <div className="radar-header radar-header-flex">
               <h4>
                 {isHindi
-                  ? 'लाइव स्किल-गैप रडार (कोर्स टिक करके देखें)'
-                  : 'Live Skill-Gap Radar (Updates with Simulator)'}
+                  ? 'लाइव स्किल-गैप रडार (आपकी क्षमता व ज्ञान के आधार पर)'
+                  : 'Capability & Knowledge Skill-Gap Radar'}
               </h4>
+              <div className="calibrator-pills" title="Adjust your capability level to rebuild chart">
+                {(['beginner', 'intermediate', 'advanced'] as const).map((lvl) => (
+                  <button
+                    type="button"
+                    key={lvl}
+                    disabled={isCalibrating}
+                    className={(profile.knowledgeLevel ?? 'intermediate') === lvl ? 'active' : ''}
+                    onClick={() => handleCalibrateKnowledge(lvl)}
+                  >
+                    {lvl}
+                  </button>
+                ))}
+              </div>
             </div>
             <div style={{ width: '100%', height: 245 }}>
               <ResponsiveContainer>

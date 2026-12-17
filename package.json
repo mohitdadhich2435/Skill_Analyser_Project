@@ -1,0 +1,14 @@
+{
+  "name": "greensetu-fullstack",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Full-stack runner connecting GreenSetu React frontend and Node.js backend",
+  "scripts": {
+    "dev": "node scripts/dev.mjs dev",
+    "start": "node scripts/dev.mjs preview",
+    "build": "npm --prefix frontend run build",
+    "test": "npm --prefix backend test",
+    "lint": "npm --prefix frontend run lint"
+  }
+}

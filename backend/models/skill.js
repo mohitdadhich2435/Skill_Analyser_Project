@@ -1,4 +1,5 @@
-const { Schema, model } = require('mongoose');
+import mongoose from 'mongoose';
+const { Schema, model } = mongoose;
 
 const SkillSchema = new Schema({
   skillId: { type: String, required: true, unique: true, index: true }, // e.g. "solar_panel_install"
@@ -14,4 +15,4 @@ const SkillSchema = new Schema({
   },
 });
 
-module.exports = model('Skill', SkillSchema);
+export default model('Skill', SkillSchema);

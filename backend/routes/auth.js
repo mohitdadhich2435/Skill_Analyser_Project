@@ -47,6 +47,7 @@ function serializeUser(user) {
     id: user.id,
     name: user.name,
     email: user.email,
+    role: user.role ?? "jobseeker",
     individualProfile: user.individualProfile ?? {},
   };
 }
@@ -66,11 +67,15 @@ router.post("/register/individual", authRateLimit, async (req, res) => {
   const body = req.body ?? {};
   const error = validateCredentials(body);
   if (error) return res.status(400).json({ error });
+  if (body.role && !["jobseeker", "employer", "admin"].includes(body.role)) {
+    return res.status(400).json({ error: "Invalid role" });
+  }
 
   const user = await User.create({
     name: body.name.trim(),
     email: normalizeEmail(body.email),
     passwordHash: await hashPassword(body.password),
+    role: body.role ?? "jobseeker",
   });
   try {
     const tokens = await createSession(user._id);

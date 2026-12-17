@@ -161,7 +161,7 @@ export async function requireAuth(req, res, next) {
     }
 
     const user = await User.findOne({ _id: claims.sub, status: "active" }).select(
-      "name email individualProfile",
+      "name email role education experienceYears careerInterests preferredLocation preferredLanguage profileConfirmed skills individualProfile",
     );
     if (!user) {
       await session.deleteOne();

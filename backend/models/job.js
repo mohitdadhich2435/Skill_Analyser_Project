@@ -1,4 +1,4 @@
-const { Schema, model } = require('mongoose');
+import { Schema, model } from 'mongoose';
 
 const RequiredSkillSchema = new Schema({
   skillId: { type: String, required: true },          // must exist in Skills collection
@@ -27,4 +27,4 @@ const JobSchema = new Schema({
   salaryRange: { min: Number, max: Number },
 }, { timestamps: true });
 
-module.exports = model('Job', JobSchema);
+export default model('Job', JobSchema);

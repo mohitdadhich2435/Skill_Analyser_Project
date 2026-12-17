@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, {Schema} from "mongoose";
 
 const UserSkillSchema = new Schema({
   skillId: { type: String, required: true },

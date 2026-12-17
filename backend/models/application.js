@@ -1,6 +1,6 @@
-const { Schema, model } = require('mongoose');
+import { Schema, model } from 'mongoose';
 
-const STATUSES = ['applied', 'shortlisted', 'interview', 'rejected', 'hired', 'withdrawn'];
+export const STATUSES = ['applied', 'shortlisted', 'interview', 'rejected', 'hired', 'withdrawn'];
 
 const ApplicationSchema = new Schema({
   jobId: { type: Schema.Types.ObjectId, ref: 'Job', required: true, index: true },
@@ -29,5 +29,4 @@ const ApplicationSchema = new Schema({
 // One application per user per job
 ApplicationSchema.index({ jobId: 1, userId: 1 }, { unique: true });
 
-module.exports = model('Application', ApplicationSchema);
-module.exports.STATUSES = STATUSES;
+export default model('Application', ApplicationSchema);

@@ -1,6 +1,123 @@
 {
-  "nextPassportSeq": 1053,
+  "nextPassportSeq": 1054,
   "candidates": [
+    {
+      "candidateId": "cand-1797541822719-721",
+      "passportId": "GS-2026-1054",
+      "selectedCertIds": [],
+      "tradeKey": "plumber",
+      "location": "Jaipur, India",
+      "experienceYears": 2,
+      "knowledgeLevel": "intermediate",
+      "qualification": "Skilled Trade Experience",
+      "currentTrack": "Sanitary & Water Pipe Plumber",
+      "currentSalary": 13400,
+      "matchedRole": "Solar Water Heater & Greywater Recycling Tech",
+      "scgjCode": "PSC/Q0112-GREEN-WATER",
+      "projectedSalary": 23000,
+      "baseReadiness": 32,
+      "readinessScore": 32,
+      "verificationLevel": "Self-Reported",
+      "verificationBonus": 0,
+      "trainingCenter": "Indian Plumbing Skills Council Green Hub (Jaipur)",
+      "verifiedSkills": [
+        "UPVC / CPVC & GI Pipe Fitting"
+      ],
+      "missingSkills": [
+        "Hydro Pressure & Leak Testing",
+        "Hot-Water & Roof Safety",
+        "Solar Water Heater Manifold Setup",
+        "Greywater & Rainwater Harvesting"
+      ],
+      "radarData": [
+        {
+          "skill": "Pipe Fitting",
+          "current": 82,
+          "required": 85
+        },
+        {
+          "skill": "Pressure QA",
+          "current": 27,
+          "required": 88
+        },
+        {
+          "skill": "Safety",
+          "current": 37,
+          "required": 88
+        },
+        {
+          "skill": "Solar Heater",
+          "current": 27,
+          "required": 88,
+          "boostOnCertId": "cert-plumb-1"
+        },
+        {
+          "skill": "Greywater",
+          "current": 27,
+          "required": 88,
+          "boostOnCertId": "cert-plumb-2"
+        }
+      ],
+      "microCerts": [
+        {
+          "id": "cert-plumb-1",
+          "title": "Solar Thermal Water Heater Installation",
+          "provider": "IPSC × SCGJ Green Water Hub",
+          "duration": "10 Days",
+          "cost": "₹0 (PMKVY 4.0)",
+          "readinessBoost": 22,
+          "salaryBoost": 2800,
+          "unlocksSkills": [
+            "Solar Water Heater Manifold Setup"
+          ]
+        },
+        {
+          "id": "cert-plumb-2",
+          "title": "Smart Rainwater & Greywater Recycling Lab",
+          "provider": "NSDC Urban Water Kendra",
+          "duration": "7 Days",
+          "cost": "₹0 (Govt Sponsored)",
+          "readinessBoost": 18,
+          "salaryBoost": 2000,
+          "unlocksSkills": [
+            "Greywater & Rainwater Harvesting"
+          ]
+        }
+      ],
+      "matchedJobs": [
+        {
+          "id": "job-plumb-1",
+          "title": "Solar Thermal & Water Conservation Tech",
+          "company": "JalSetu Green Buildings",
+          "location": "Urban Housing Cluster, Jaipur",
+          "salary": "₹20,500 – ₹24,500/mo",
+          "type": "Full-Time • Immediate",
+          "minReadiness": 65,
+          "district": "Jaipur"
+        }
+      ],
+      "scoreBreakdown": {
+        "matchedWeight": 26,
+        "totalWeight": 100,
+        "formula": "round((26/100)*100) + 2 exp + 0 (intermediate) = 32%"
+      },
+      "extracted": {
+        "tradeKey": "plumber",
+        "education": "Skilled Trade Experience",
+        "experienceYears": 2,
+        "detectedSkills": [
+          "UPVC / CPVC & GI Pipe Fitting",
+          "Engineering Blueprint Reading"
+        ],
+        "district": "Jaipur",
+        "extractorSource": "rule-engine",
+        "tradeLabel": "Plumber & Pipe Fitter"
+      },
+      "summaryEn": "Based on your intermediate Plumber & Pipe Fitter capability (2 yrs) in Jaipur, your readiness is 32% for Solar Water Heater & Greywater Recycling Tech. Complete a free PMKVY bridge module to unlock ₹23,000/mo roles.",
+      "summaryHi": "Jaipur में आपकी Plumber & Pipe Fitter क्षमता (2 साल, intermediate) के आधार पर आप Solar Water Heater & Greywater Recycling Tech के लिए 32% तैयार हैं। फ्री ब्रिज कोर्स करके ₹23,000/माह तक की ग्रीन जॉब पा सकते हैं।",
+      "summaryHinglish": "Jaipur mein aapki Plumber & Pipe Fitter capability (2 saal, intermediate) ke hisaab se aap Solar Water Heater & Greywater Recycling Tech ke liye 32% ready hain. Free bridge course se ₹23,000/mo tak ki green job mil sakti hai.",
+      "createdAt": "2026-12-17T21:10:22.719Z"
+    },
     {
       "candidateId": "cand-1797539333030-845",
       "passportId": "GS-2026-1053",

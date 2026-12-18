@@ -4,20 +4,24 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { PersistentStore, createRequestHandler } from '../server.js';
+import { createRequestHandler } from '../server.js';
+import { SqliteStore } from '../services/sqliteStore.js';
 
 function createTestHarness() {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greensetu-v2-'));
-  const storePath = path.join(tmpDir, 'store.json');
-  const store = new PersistentStore(storePath);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greensetu-sqlite-'));
+  const dbPath = path.join(tmpDir, 'greensetu.db');
+  const store = new SqliteStore(dbPath, null);
   const handler = createRequestHandler(store);
 
-  async function apiJson(route, { method = 'GET', body } = {}) {
+  async function apiJson(route, { method = 'GET', token, body } = {}) {
     const payload = body ? Buffer.from(JSON.stringify(body), 'utf8') : null;
     const req = Readable.from(payload ? [payload] : []);
     req.method = method;
     req.url = route;
-    req.headers = { 'content-type': 'application/json' };
+    req.headers = {
+      'content-type': 'application/json',
+      ...(token ? { authorization: `Bearer ${token}` } : {})
+    };
 
     let statusCode = 200;
     const chunks = [];
@@ -37,7 +41,10 @@ function createTestHarness() {
 
   return {
     apiJson,
-    cleanup: () => fs.rmSync(tmpDir, { recursive: true, force: true })
+    cleanup: () => {
+      store.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   };
 }
 
@@ -45,7 +52,13 @@ test('Deterministic 12-trade analyzer, 3-question verification, and persistent w
   const { apiJson, cleanup } = createTestHarness();
   t.after(cleanup);
 
-  // 1. Health & Live Rajasthan Opportunities check
+  // 1. Health, Bootstrap & Live Rajasthan Opportunities check
+  const boot0 = await apiJson('/api/bootstrap');
+  assert.equal(boot0.status, 200);
+  assert.equal(boot0.data.ok, true);
+  assert.equal(boot0.data.dbEngine, 'sqlite-wal');
+  assert.equal(boot0.data.catalog.trades.length, 12);
+
   const health0 = await apiJson('/api/health');
   assert.equal(health0.status, 200);
   assert.equal(health0.data.ok, true);
@@ -54,6 +67,11 @@ test('Deterministic 12-trade analyzer, 3-question verification, and persistent w
   assert.equal(opp0.status, 200);
   assert.equal(opp0.data.avgPayJumpPercent, 68);
   assert.equal(opp0.data.tradesSupported, 12);
+
+  const catalogRes = await apiJson('/api/catalog');
+  assert.equal(catalogRes.status, 200);
+  assert.equal(catalogRes.data.trades.length, 12);
+  assert.ok(catalogRes.data.districts.includes('Jaipur'));
 
   // 2. Random trades (Welder in Kota, AC Tech, Plumber) + District/Exp dropdown hints
   const welder = await apiJson('/api/analyze', {
@@ -70,6 +88,18 @@ test('Deterministic 12-trade analyzer, 3-question verification, and persistent w
   assert.equal(welder.data.extracted.district, 'Kota');
   assert.match(welder.data.passportId, /^GS-2026-\d+$/);
   assert.ok(welder.data.scoreBreakdown.totalWeight > 0);
+
+  // Persist micro-cert selection and verify hydration via GET /api/candidates/:id
+  const certPatch = await apiJson(`/api/candidates/${welder.data.candidateId}/certs`, {
+    method: 'PATCH',
+    body: { selectedCertIds: [welder.data.microCerts[0].id] }
+  });
+  assert.equal(certPatch.status, 200);
+  assert.deepEqual(certPatch.data.selectedCertIds, [welder.data.microCerts[0].id]);
+
+  const hydrated = await apiJson(`/api/candidates/${welder.data.candidateId}`);
+  assert.equal(hydrated.status, 200);
+  assert.deepEqual(hydrated.data.selectedCertIds, [welder.data.microCerts[0].id]);
 
   const acTech = await apiJson('/api/analyze', {
     method: 'POST',
@@ -138,4 +168,38 @@ test('Deterministic 12-trade analyzer, 3-question verification, and persistent w
   const health1 = await apiJson('/api/health');
   assert.equal(health1.data.candidatesCount, 3);
   assert.equal(health1.data.applicationsCount, 1);
+
+  // 5. User Sign Up + Login builds Radar Chart dynamically from user capability & knowledge
+  const beginnerReg = await apiJson('/api/auth/register', {
+    method: 'POST',
+    body: {
+      name: 'Kishan Lal',
+      phoneOrEmail: '9829099887',
+      password: 'mypassword',
+      tradeKey: 'electrician',
+      district: 'Jaipur',
+      experienceYears: 0,
+      knowledgeLevel: 'beginner',
+      knownSkills: ['AC House Wiring']
+    }
+  });
+  assert.equal(beginnerReg.status, 201);
+  assert.ok(beginnerReg.data.token);
+  const beginnerScore = beginnerReg.data.profile.readinessScore;
+
+  // Demo Advanced login (Rajesh: 4 yrs advanced electrician) should have significantly higher radar & readiness
+  const advancedLogin = await apiJson('/api/auth/login', {
+    method: 'POST',
+    body: { demoUserId: 'user-demo-rajesh' }
+  });
+  assert.equal(advancedLogin.status, 200);
+  assert.ok(advancedLogin.data.profile.readinessScore > beginnerScore);
+  assert.ok(advancedLogin.data.profile.radarData[0].current > beginnerReg.data.profile.radarData[0].current);
+
+  const historyRes = await apiJson('/api/auth/history', {
+    token: beginnerReg.data.token
+  });
+  assert.equal(historyRes.status, 200);
+  assert.equal(historyRes.data.candidates.length, 1);
+  assert.equal(historyRes.data.user.name, 'Kishan Lal');
 });

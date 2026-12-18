@@ -1,14 +1,16 @@
 import { useState, useRef, type FormEvent } from 'react';
 import {
   Mic, MicOff, Send, Cpu, Zap, Bike, Wind, Flame, Droplets, Sprout,
-  ShieldCheck, TrendingUp, MapPin, CheckCircle2, QrCode, Volume2
+  ShieldCheck, TrendingUp, MapPin, CheckCircle2, QrCode, Volume2, VolumeX,
+  Sparkles, X, Wrench, Hammer, CircuitBoard, ChevronDown, ChevronUp
 } from 'lucide-react';
-import { startVoiceRecognition, type SpeechRecognitionInstance } from '../utils/voice';
-import type { RajasthanOpportunities, SupportedLang } from '../types/profile';
+import { speakVernacular, stopSpeaking, startVoiceRecognition, type SpeechRecognitionInstance } from '../utils/voice';
+import type { BackendCatalog, RajasthanOpportunities, SupportedLang } from '../types/profile';
 
 interface VoiceOrbProps {
   lang: SupportedLang;
   opportunities: RajasthanOpportunities | null;
+  catalog: BackendCatalog | null;
   onAnalyze: (text: string, district: string, experienceYears: number) => void;
   isLoading: boolean;
   pipelineStep: number;
@@ -81,22 +83,94 @@ const TRADE_CARDS = [
   }
 ];
 
+const EXTRA_TRADE_CARDS = [
+  {
+    id: 'diesel_mechanic',
+    icon: Wrench,
+    titleEn: 'Diesel Mechanic',
+    titleHi: 'डीज़ल मैकेनिक',
+    target: 'EV Drivetrain Tech',
+    query: 'Diesel engine aur heavy tractor mechanical repair karta hoon'
+  },
+  {
+    id: 'fitter',
+    icon: Hammer,
+    titleEn: 'Industrial Fitter',
+    titleHi: 'फिटर',
+    target: 'Solar Torque Fitter',
+    query: 'ITI Fitter hoon, mechanical assembly, blueprint aur torque wrench aata hai'
+  },
+  {
+    id: 'mason',
+    icon: Hammer,
+    titleEn: 'Mason / Civil',
+    titleHi: 'राजमिस्त्री',
+    target: 'Solar Civil Foundation',
+    query: 'Construction mason hoon, PCC foundation aur shuttering ka kaam aata hai'
+  },
+  {
+    id: 'electronics_repair',
+    icon: CircuitBoard,
+    titleEn: 'Electronics Tech',
+    titleHi: 'इलेक्ट्रॉनिक्स टेक',
+    target: 'Inverter PCB Tech',
+    query: 'TV inverter PCB soldering aur fault testing karta hoon'
+  },
+  {
+    id: 'solar_helper',
+    icon: Sprout,
+    titleEn: 'Helper / Labour',
+    titleHi: 'सहायक / हेल्पर',
+    target: 'Solar Mounting Helper',
+    query: 'Site helper hoon, solar panel cleaning aur module shifting seekhna hai'
+  },
+  {
+    id: 'wind_technician',
+    icon: Wind,
+    titleEn: 'Tower / Rigging',
+    titleHi: 'टावर तकनीशियन',
+    target: 'Wind Blade Maintenance',
+    query: 'Height rigging, harness safety aur tower bolting ka anubhav hai'
+  }
+];
+
+const QUICK_PHRASES = [
+  { label: 'ITI Electrician', text: 'ITI Electrician hoon, house wiring aur multimeter aata hai' },
+  { label: 'Bike Mechanic', text: 'Bike aur scooter repairing karta hoon, 3 saal anubhav' },
+  { label: 'AC & Fridge Tech', text: 'AC aur fridge gas charging aur copper brazing karta hoon' },
+  { label: 'Welder (Kota)', text: 'Main welder hoon Kota se, arc welding aata hai' }
+];
+
+function getTimeGreeting(isHindi: boolean) {
+  const hr = new Date().getHours();
+  if (hr < 12) return isHindi ? 'सुप्रभात' : 'Good Morning';
+  if (hr < 17) return isHindi ? 'नमस्कार' : 'Good Afternoon';
+  return isHindi ? 'शुभ संध्या' : 'Good Evening';
+}
+
 export default function VoiceOrb({
   lang,
   opportunities,
+  catalog,
   onAnalyze,
   isLoading,
   pipelineStep
 }: VoiceOrbProps) {
   const [isListening, setIsListening] = useState(false);
+  const [isGuideSpeaking, setIsGuideSpeaking] = useState(false);
+  const [showAllTrades, setShowAllTrades] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [district, setDistrict] = useState('Jaipur');
   const [experienceYears, setExperienceYears] = useState(2);
   const [errorMsg, setErrorMsg] = useState('');
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
+  const districts = catalog?.districts ?? DISTRICTS;
+  const tradeCount = catalog?.trades.length ?? 12;
+
   const isHindi = lang === 'hi-IN';
   const isHinglish = lang === 'hinglish';
+  const greeting = getTimeGreeting(isHindi);
 
   const handleToggleMic = () => {
     setErrorMsg('');
@@ -137,6 +211,32 @@ export default function VoiceOrb({
     onAnalyze(text, district, experienceYears);
   };
 
+  const handleToggleGuideAudio = () => {
+    if (isGuideSpeaking) {
+      stopSpeaking();
+      setIsGuideSpeaking(false);
+      return;
+    }
+    const text = isHindi
+      ? 'नमस्ते! माइक बटन दबाकर अपना काम और जिला बोलें, या नीचे दिए गए ट्रेड कार्ड पर क्लिक करें। आपको तुरंत सोलर और ईवी नौकरी की तैयारी और पासपोर्ट मिलेगा।'
+      : isHinglish
+        ? 'Namaste! Mic dabakar apna kaam aur zila bolein, ya neeche diye trade card par tap karein. Turant aapka skill score aur QR passport ban jayega.'
+        : 'Welcome to GreenSetu! Tap the mic and describe your trade in your own words, or tap any trade tile below for an instant NSQF skill match.';
+    speakVernacular(text, lang, {
+      onStart: () => setIsGuideSpeaking(true),
+      onEnd: () => setIsGuideSpeaking(false)
+    });
+  };
+
+  const handleQuickDemo = () => {
+    if (isLoading) return;
+    const allCards = [...TRADE_CARDS, ...EXTRA_TRADE_CARDS];
+    const picked = allCards[Math.floor(Math.random() * allCards.length)];
+    handleTradeCardClick(picked);
+  };
+
+  const visibleTradeCards = showAllTrades ? [...TRADE_CARDS, ...EXTRA_TRADE_CARDS] : TRADE_CARDS;
+
   const openRoles = opportunities?.openGreenRoles ?? 6950;
   const avgJump = opportunities?.avgPayJumpPercent ?? 68;
   const topDistricts = opportunities?.topDistricts ?? [
@@ -149,26 +249,58 @@ export default function VoiceOrb({
 
   return (
     <section className="workstation-shell">
-      {/* Top Hero Strip */}
+      {/* Compact Hero Strip + Quick Action Buttons */}
       <div className="workstation-header">
-        <span className="hero-badge">
-          <ShieldCheck size={14} />
-          <span>
-            {isHindi
-              ? 'SCGJ और PMKVY 4.0 संरेखित • ग्रामीण व ITI युवाओं के लिए 100% फ्री'
-              : isHinglish
-                ? 'SCGJ & PMKVY 4.0 Aligned • Rural & ITI Youth ke liye Free'
-                : 'SCGJ & PMKVY 4.0 Aligned • Free for Rural & ITI Youth'}
+        <div className="hero-top-row">
+          <span className="hero-badge">
+            <ShieldCheck size={13} />
+            <span>
+              {isHindi
+                ? 'SCGJ & PMKVY 4.0 संरेखित • 100% फ्री'
+                : isHinglish
+                  ? 'SCGJ & PMKVY 4.0 Aligned • Rural & ITI ke liye Free'
+                  : 'SCGJ & PMKVY 4.0 Aligned • Free for Rural & ITI Youth'}
+            </span>
           </span>
-        </span>
+
+          <div className="hero-quick-actions">
+            <button
+              type="button"
+              className={`btn-audio btn-nav-sm ${isGuideSpeaking ? 'speaking' : ''}`}
+              onClick={handleToggleGuideAudio}
+            >
+              {isGuideSpeaking ? <VolumeX size={14} /> : <Volume2 size={14} />}
+              <span>{isGuideSpeaking ? 'Stop Audio' : isHindi ? 'कैसे इस्तेमाल करें?' : 'Audio Guide'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn-secondary btn-nav-sm"
+              disabled={isLoading}
+              onClick={handleQuickDemo}
+            >
+              <Sparkles size={14} />
+              <span>{isHindi ? 'डेमो चलाएं' : 'Try Random Demo'}</span>
+            </button>
+          </div>
+        </div>
 
         <h1 className="hero-title">
-          {isHindi
-            ? 'बोलिए, आपने क्या काम या ट्रेड सीखा है?'
-            : isHinglish
-              ? 'Boliye, aapne kya kaam ya trade seekha hai?'
-              : 'Speak your trade — unlock verified Solar, EV & Green-Tech jobs.'}
+          {isHindi ? (
+            <>{greeting} — बोलिए, आपने क्या <em>काम या हुनर</em> सीखा है?</>
+          ) : isHinglish ? (
+            <>{greeting} — boliye, aapne kya <em>kaam ya hunar</em> seekha hai?</>
+          ) : (
+            <>{greeting} — turn the skills in your <em>hands</em> into verified Green-Tech pay.</>
+          )}
         </h1>
+        <p className="hero-human-sub">
+          {isHindi
+            ? 'आपके हाथों का अनुभव पहले से कीमती है — बस अपनी आवाज़ में बताएं या नीचे से ट्रेड चुनें।'
+            : isHinglish
+              ? 'Aapke haathon ka kaam keemti hai — bolkar batayein ya neeche trade tap karein.'
+              : 'Speak naturally in Hindi or Hinglish, or tap your trade below for instant SCGJ job matching.'}
+        </p>
       </div>
 
       {/* Asymmetric 2-Column Field Workstation (60% Left / 40% Right) */}
@@ -226,7 +358,7 @@ export default function VoiceOrb({
             <label className="context-field">
               <span>{isHindi ? 'जिला चुनें (District)' : 'District'}</span>
               <select value={district} onChange={(e) => setDistrict(e.target.value)}>
-                {DISTRICTS.map((d) => (
+                {districts.map((d) => (
                   <option key={d} value={d}>{d}</option>
                 ))}
               </select>
@@ -245,23 +377,49 @@ export default function VoiceOrb({
             </label>
           </div>
 
-          {/* Non-clipped Text Input */}
+          {/* Non-clipped Text Input with Clear Button + Quick Phrase Chips */}
           <form onSubmit={handleSubmitText} className="transcript-form">
-            <input
-              type="text"
-              value={transcript}
-              onChange={(e) => setTranscript(e.target.value)}
-              placeholder={
-                isHindi
-                  ? 'जैसे: मैं वेल्डर हूँ कोटा से, 3 साल अनुभव'
-                  : 'e.g., Main welder hoon Kota se, 3 saal anubhav'
-              }
-            />
+            <div className="transcript-input-wrap">
+              <input
+                type="text"
+                value={transcript}
+                onChange={(e) => setTranscript(e.target.value)}
+                placeholder={
+                  isHindi
+                    ? 'जैसे: मैं वेल्डर हूँ कोटा से, 3 साल अनुभव'
+                    : 'e.g., Main welder hoon Kota se, 3 saal anubhav'
+                }
+              />
+              {transcript && (
+                <button
+                  type="button"
+                  className="input-clear-btn"
+                  onClick={() => setTranscript('')}
+                  aria-label="Clear text"
+                  title="Clear"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
             <button type="submit" disabled={!transcript.trim() || isLoading} className="btn-primary">
               <Send size={15} />
               <span>{isHindi ? 'जांचें' : 'Analyze'}</span>
             </button>
           </form>
+
+          <div className="quick-phrase-chips">
+            {QUICK_PHRASES.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                className="phrase-chip"
+                onClick={() => setTranscript(p.text)}
+              >
+                + {p.label}
+              </button>
+            ))}
+          </div>
 
           {errorMsg && <p className="error-text">{errorMsg}</p>}
 
@@ -279,14 +437,23 @@ export default function VoiceOrb({
             </div>
           )}
 
-          {/* 6 Visual Trade Cards */}
+          {/* Visual Trade Cards (6 default, expandable to all 12 NSQF trades) */}
           <div className="trade-cards-block">
             <div className="trade-cards-head">
-              <span>{isHindi ? 'या अपना ट्रेड चुनें (1-टैप जांच):' : 'Or Tap Your Trade (12+ NSQF Roles Supported):'}</span>
+              <span>{isHindi ? `अपना ट्रेड चुनें (${tradeCount} NSQF भूमिकाएँ):` : `Or 1-Tap Your Trade (${tradeCount} NSQF Roles):`}</span>
+              <button
+                type="button"
+                className="btn-small"
+                onClick={() => setShowAllTrades((prev) => !prev)}
+              >
+                {showAllTrades ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                <span>{showAllTrades ? 'Compact (Top 6)' : `View All ${tradeCount}`}</span>
+              </button>
             </div>
             <div className="trade-cards-grid">
-              {TRADE_CARDS.map((card) => {
+              {visibleTradeCards.map((card) => {
                 const Icon = card.icon;
+                const liveRole = catalog?.trades.find((t) => t.tradeKey === card.id)?.matchedRole;
                 return (
                   <button
                     type="button"
@@ -295,10 +462,10 @@ export default function VoiceOrb({
                     className="trade-tile"
                     onClick={() => handleTradeCardClick(card)}
                   >
-                    <div className="trade-tile-icon"><Icon size={18} /></div>
+                    <div className="trade-tile-icon"><Icon size={17} /></div>
                     <div>
                       <strong>{isHindi ? card.titleHi : card.titleEn}</strong>
-                      <span>→ {card.target}</span>
+                      <span>→ {liveRole ? liveRole.split('(')[0].trim() : card.target}</span>
                     </div>
                   </button>
                 );
@@ -345,13 +512,18 @@ export default function VoiceOrb({
             </div>
           )}
 
-          {/* Top Hiring Districts */}
+          {/* Clickable Top Hiring Districts */}
           <div className="opp-districts">
-            <h3>{isHindi ? 'प्रमुख जिले व डिमांड' : 'Top Hiring Districts'}</h3>
+            <h3>
+              <span>{isHindi ? 'जिला चुनें (टैप करें)' : 'Tap District to Filter'}</span>
+              <span style={{ fontSize: '0.68rem', color: 'var(--forest)' }}>{district} selected</span>
+            </h3>
             <div className="opp-district-list">
               {topDistricts.map((d) => (
-                <div
+                <button
+                  type="button"
                   key={d.name}
+                  onClick={() => setDistrict(d.name)}
                   className={`opp-district-row ${d.name === district ? 'selected' : ''}`}
                 >
                   <div>
@@ -359,8 +531,19 @@ export default function VoiceOrb({
                     <span>{d.focus}</span>
                   </div>
                   <span className="opp-role-count">{d.openRoles.toLocaleString('en-IN')} roles</span>
-                </div>
+                </button>
               ))}
+            </div>
+          </div>
+
+          {/* Human Field Story */}
+          <div className="human-story-card">
+            <div className="story-avatar">MJ</div>
+            <div>
+              <p className="story-quote">
+                “Main Chomu mein motor-pump repair karta tha (₹11,500). 12 din ke free PM-KUSUM lab ke baad ab ₹22,500/mo milte hain.”
+              </p>
+              <span className="story-by">— Mahesh Jat, Solar Pump Tech • Jaipur Rural</span>
             </div>
           </div>
 

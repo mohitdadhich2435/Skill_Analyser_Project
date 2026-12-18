@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   Volume2, VolumeX, CheckCircle2, Lock, Unlock, Briefcase, MapPin, Award,
-  ArrowRight, RotateCcw, Printer, X, ShieldCheck, RefreshCw, WifiOff, Check
+  ArrowRight, RotateCcw, Printer, X, ShieldCheck, RefreshCw, WifiOff, Check, Copy
 } from 'lucide-react';
 import {
   Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Legend, Tooltip
@@ -13,19 +13,24 @@ import { enqueuePendingApplication } from '../utils/offlineQueue';
 import type {
   CandidateApplication,
   GreenJob,
+  KnowledgeLevel,
   PendingOfflineApplication,
   SkillProfile,
   SupportedLang,
-  TradeQuestion
+  TradeQuestion,
+  UserAccount
 } from '../types/profile';
 
 interface SkillDashboardProps {
   profile: SkillProfile;
+  currentUser: UserAccount | null;
   lang: SupportedLang;
   isOnline: boolean;
   pendingApps: PendingOfflineApplication[];
   onPendingChange: (next: PendingOfflineApplication[]) => void;
   onProfileUpdate: (updated: SkillProfile) => void;
+  onUserUpdate: (updated: UserAccount) => void;
+  onOpenAuth: () => void;
   onReset: () => void;
 }
 
@@ -33,22 +38,30 @@ const WORKER_CONTACT_KEY = 'greensetu_worker_contact';
 
 export default function SkillDashboard({
   profile,
+  currentUser,
   lang,
   isOnline,
   pendingApps,
   onPendingChange,
   onProfileUpdate,
+  onUserUpdate,
+  onOpenAuth,
   onReset
 }: SkillDashboardProps) {
-  const [selectedCertIds, setSelectedCertIds] = useState<string[]>([]);
+  const [selectedCertIds, setSelectedCertIds] = useState<string[]>(
+    () => profile.selectedCertIds ?? []
+  );
   const [submittedApps, setSubmittedApps] = useState<CandidateApplication[]>([]);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [showPassport, setShowPassport] = useState(false);
+  const [isCalibrating, setIsCalibrating] = useState(false);
+  const [jobFilter, setJobFilter] = useState<'all' | 'ready'>('all');
   const [toastMsg, setToastMsg] = useState('');
 
-  // Progressive Onboarding Apply Modal state
+  // Progressive Onboarding Apply Modal state (pre-filled when signed in)
   const [applyTargetJob, setApplyTargetJob] = useState<GreenJob | null>(null);
   const [workerName, setWorkerName] = useState<string>(() => {
+    if (currentUser?.name) return currentUser.name;
     try {
       const saved = JSON.parse(window.localStorage.getItem(WORKER_CONTACT_KEY) || '{}');
       return saved.name || '';
@@ -57,6 +70,7 @@ export default function SkillDashboard({
     }
   });
   const [workerPhone, setWorkerPhone] = useState<string>(() => {
+    if (currentUser?.phoneOrEmail) return currentUser.phoneOrEmail;
     try {
       const saved = JSON.parse(window.localStorage.getItem(WORKER_CONTACT_KEY) || '{}');
       return saved.phone || '';
@@ -111,10 +125,65 @@ export default function SkillDashboard({
     };
   }, [profile.candidateId, pendingApps.length]);
 
+  const handleCalibrateKnowledge = async (nextLevel: KnowledgeLevel) => {
+    if (!currentUser) {
+      onOpenAuth();
+      return;
+    }
+    setIsCalibrating(true);
+    try {
+      const res = await apiClient.updateUserCapabilities({
+        tradeKey: profile.tradeKey,
+        knowledgeLevel: nextLevel,
+        experienceYears: profile.experienceYears
+      });
+      onUserUpdate(res.user);
+      onProfileUpdate(res.profile);
+      setSelectedCertIds([]);
+      triggerToast(`📊 Radar Chart rebuilt for ${nextLevel} capability level!`);
+    } catch (err) {
+      triggerToast(err instanceof Error ? err.message : 'Could not update capability');
+    } finally {
+      setIsCalibrating(false);
+    }
+  };
+
   const toggleCert = (id: string) => {
-    setSelectedCertIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    const next = selectedCertIds.includes(id)
+      ? selectedCertIds.filter((item) => item !== id)
+      : [...selectedCertIds, id];
+    setSelectedCertIds(next);
+    onProfileUpdate({ ...profile, selectedCertIds: next });
+
+    if (navigator.onLine && isOnline) {
+      apiClient.updateCandidateCerts(profile.candidateId, next).catch(() => {});
+    }
+  };
+
+  const handleResetCerts = () => {
+    setSelectedCertIds([]);
+    onProfileUpdate({ ...profile, selectedCertIds: [] });
+    if (navigator.onLine && isOnline) {
+      apiClient.updateCandidateCerts(profile.candidateId, []).catch(() => {});
+    }
+    triggerToast('Reset simulated micro-certifications to baseline.');
+  };
+
+  const handleCopySummary = async () => {
+    const text = [
+      `GreenSetu Skill Passport: ${profile.passportId}`,
+      `Role: ${profile.matchedRole} (${profile.scgjCode})`,
+      `District: ${profile.extracted.district} | Exp: ${profile.experienceYears} yrs`,
+      `Readiness: ${currentReadiness}% (${profile.verificationLevel})`,
+      `Est. Pay: Rs ${profile.currentSalary.toLocaleString('en-IN')} -> Rs ${finalProjectedSalary.toLocaleString('en-IN')}/mo`,
+      `Verified Skills: ${profile.verifiedSkills.join(', ')}`
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      triggerToast('📋 Passport summary copied! Paste directly in WhatsApp.');
+    } catch {
+      triggerToast('Could not copy automatically. Use Print / Save PDF.');
+    }
   };
 
   const activeCerts = profile.microCerts.filter((c) => selectedCertIds.includes(c.id));
@@ -279,6 +348,15 @@ export default function SkillDashboard({
             </span>
           </button>
 
+          <button
+            onClick={handleCopySummary}
+            className="btn-ghost"
+            title="Copy WhatsApp-ready Passport summary"
+          >
+            <Copy size={15} />
+            <span>{isHindi ? 'कॉपी करें' : 'Copy Summary'}</span>
+          </button>
+
           <button onClick={() => setShowPassport(true)} className="btn-primary">
             <Award size={17} />
             <span>{isHindi ? 'QR स्किल पासपोर्ट' : 'QR Skill Passport'}</span>
@@ -316,6 +394,14 @@ export default function SkillDashboard({
             </div>
             <h2>{profile.matchedRole}</h2>
             <p className="summary-text">{summaryText}</p>
+            <div className="mentor-note-box">
+              <span className="mentor-avatar">GS</span>
+              <p>
+                {isHindi
+                  ? 'मेंटर नोट: आपके हाथों का काम ही आपकी सबसे बड़ी डिग्री है। बस नीचे एक छोटा ब्रिज मॉड्यूल टिक करके अपना बदलाव देखें।'
+                  : 'Mentor Note: Your real-world floor skill is your strongest asset. Toggle a free bridge module on the right to preview your pay jump.'}
+              </p>
+            </div>
           </div>
 
           {profile.verificationLevel !== 'Level 1 Verified' && (
@@ -337,7 +423,7 @@ export default function SkillDashboard({
 
           <div className="gauge-row">
             <div className="gauge-wrapper">
-              <svg width="130" height="130" className="gauge-svg" viewBox="0 0 130 130">
+              <svg width="108" height="108" className="gauge-svg" viewBox="0 0 130 130">
                 <circle cx="65" cy="65" r={radius} className="gauge-bg" />
                 <circle
                   cx="65"
@@ -378,18 +464,31 @@ export default function SkillDashboard({
           </div>
 
           <div className="radar-box">
-            <div className="radar-header">
+            <div className="radar-header radar-header-flex">
               <h4>
                 {isHindi
-                  ? 'लाइव स्किल-गैप रडार (कोर्स टिक करके देखें)'
-                  : 'Live Skill-Gap Radar (Updates with Simulator)'}
+                  ? 'लाइव स्किल-गैप रडार (आपकी क्षमता व ज्ञान के आधार पर)'
+                  : 'Capability & Knowledge Skill-Gap Radar'}
               </h4>
+              <div className="calibrator-pills" title="Adjust your capability level to rebuild chart">
+                {(['beginner', 'intermediate', 'advanced'] as const).map((lvl) => (
+                  <button
+                    type="button"
+                    key={lvl}
+                    disabled={isCalibrating}
+                    className={(profile.knowledgeLevel ?? 'intermediate') === lvl ? 'active' : ''}
+                    onClick={() => handleCalibrateKnowledge(lvl)}
+                  >
+                    {lvl}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div style={{ width: '100%', height: 245 }}>
+            <div style={{ width: '100%', height: 215 }}>
               <ResponsiveContainer>
                 <RadarChart data={dynamicRadarData} outerRadius="72%">
                   <PolarGrid stroke="#cbd5e1" />
-                  <PolarAngleAxis dataKey="skill" tick={{ fill: '#334155', fontSize: 11, fontWeight: 600 }} />
+                  <PolarAngleAxis dataKey="skill" tick={{ fill: '#2b4438', fontSize: 11, fontWeight: 600 }} />
                   <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
                   <Tooltip />
                   <Radar
@@ -402,9 +501,9 @@ export default function SkillDashboard({
                   <Radar
                     name="Your Skill Level"
                     dataKey="current"
-                    stroke="#065f46"
+                    stroke="#046c4e"
                     fill="#10b981"
-                    fillOpacity={0.4}
+                    fillOpacity={0.38}
                   />
                   <Legend wrapperStyle={{ fontSize: '12px' }} />
                 </RadarChart>
@@ -443,8 +542,16 @@ export default function SkillDashboard({
         <div className="right-stack">
           <div className="card">
             <div className="sim-header">
-              <span className="rpl-badge">PMKVY 4.0 RPL Eligible • Free Bridge Track</span>
-              <h3 style={{ marginTop: '8px' }}>
+              <div className="sim-header-row">
+                <span className="rpl-badge">PMKVY 4.0 RPL Eligible • Free Bridge Track</span>
+                {selectedCertIds.length > 0 && (
+                  <button type="button" className="btn-small" onClick={handleResetCerts}>
+                    <RotateCcw size={12} />
+                    <span>Reset ({selectedCertIds.length})</span>
+                  </button>
+                )}
+              </div>
+              <h3 style={{ marginTop: '6px' }}>
                 {isHindi ? 'स्किल-ब्रिज सिम्युलेटर' : 'Interactive Micro-Cert Simulator'}
               </h3>
               <p>
@@ -481,13 +588,33 @@ export default function SkillDashboard({
             </div>
 
             <div className="jobs-section">
-              <h3>
-                <Briefcase size={18} />
-                <span>{isHindi ? 'आपके पास वेरिफाइड ग्रीन नौकरियाँ' : 'Matched Green Jobs Nearby'}</span>
-              </h3>
+              <div className="jobs-toolbar">
+                <h3>
+                  <Briefcase size={17} />
+                  <span>{isHindi ? 'आपके पास वेरिफाइड ग्रीन नौकरियाँ' : 'Matched Green Jobs Nearby'}</span>
+                </h3>
+                <div className="calibrator-pills" role="group" aria-label="Filter jobs">
+                  <button
+                    type="button"
+                    className={jobFilter === 'all' ? 'active' : ''}
+                    onClick={() => setJobFilter('all')}
+                  >
+                    All ({profile.matchedJobs.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={jobFilter === 'ready' ? 'active' : ''}
+                    onClick={() => setJobFilter('ready')}
+                  >
+                    Ready Now ({profile.matchedJobs.filter((j) => currentReadiness >= j.minReadiness).length})
+                  </button>
+                </div>
+              </div>
 
               <div className="jobs-list">
-                {profile.matchedJobs.map((job) => {
+                {profile.matchedJobs
+                  .filter((job) => (jobFilter === 'ready' ? currentReadiness >= job.minReadiness : true))
+                  .map((job) => {
                   const syncedApp = submittedApps.find((a) => a.jobId === job.id);
                   const isQueuedOffline = pendingApps.some(
                     (p) => p.candidateId === profile.candidateId && p.jobId === job.id

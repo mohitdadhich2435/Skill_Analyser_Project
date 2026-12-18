@@ -1,5 +1,19 @@
 export type SupportedLang = 'hi-IN' | 'en-IN' | 'hinglish';
 
+export type KnowledgeLevel = 'beginner' | 'intermediate' | 'advanced';
+
+export interface UserAccount {
+  userId: string;
+  name: string;
+  phoneOrEmail: string;
+  tradeKey: string;
+  district: string;
+  experienceYears: number;
+  knowledgeLevel: KnowledgeLevel;
+  knownSkills: string[];
+  createdAt: string;
+}
+
 export interface RadarPoint {
   skill: string;
   current: number;
@@ -48,9 +62,14 @@ export interface ExtractedEntities {
 export interface SkillProfile {
   candidateId: string;
   passportId: string;
+  userId?: string;
+  workerName?: string;
+  workerPhone?: string;
+  selectedCertIds?: string[];
   tradeKey: string;
   location: string;
   experienceYears: number;
+  knowledgeLevel?: KnowledgeLevel;
   qualification: string;
   currentTrack: string;
   currentSalary: number;
@@ -133,4 +152,18 @@ export interface RajasthanOpportunities {
     openRoles: number;
     focus: string;
   }[];
+}
+
+export interface CatalogTradeSummary {
+  tradeKey: string;
+  tradeLabel: string;
+  matchedRole: string;
+  scgjCode: string;
+  projectedSalary: number;
+  requiredSkills?: string[];
+}
+
+export interface BackendCatalog {
+  districts: string[];
+  trades: CatalogTradeSummary[];
 }

@@ -25,6 +25,8 @@ export default defineConfig(({ command }) => ({
     },
   },
   build: {
+    outDir: '../docs',
+    emptyOutDir: true,
     rollupOptions: {
       output: {
         manualChunks(id) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Briefcase, CheckCircle2, CalendarCheck, RefreshCw, ShieldCheck, Users
+  Briefcase, CheckCircle2, CalendarCheck, Download, RefreshCw, RotateCcw, ShieldCheck, Users
 } from 'lucide-react';
 import { apiClient } from '../services/apiClient';
 import type { CandidateApplication, SupportedLang } from '../types/profile';
@@ -12,6 +12,8 @@ interface EmployerPortalProps {
 export default function EmployerPortal({ lang }: EmployerPortalProps) {
   const [applications, setApplications] = useState<CandidateApplication[]>([]);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [districtFilter, setDistrictFilter] = useState('all');
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [toastMsg, setToastMsg] = useState('');
@@ -84,6 +86,44 @@ export default function EmployerPortal({ lang }: EmployerPortalProps) {
     (a) => a.status === 'Shortlisted' || a.status === 'Interview Scheduled'
   ).length;
 
+  const districtOptions = ['all', ...Array.from(new Set(applications.map((a) => a.district)))];
+  const filteredApps = applications.filter((a) => {
+    if (districtFilter !== 'all' && a.district !== districtFilter) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      return (
+        a.candidateName.toLowerCase().includes(q) ||
+        a.passportId.toLowerCase().includes(q) ||
+        a.role.toLowerCase().includes(q) ||
+        a.phone.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const handleExportCsv = () => {
+    if (filteredApps.length === 0) {
+      triggerToast('No applicants in current view to export.');
+      return;
+    }
+    const headers = ['Passport ID', 'Name', 'Phone', 'District', 'Trade', 'Applied Role', 'Readiness %', 'Verification', 'Status'];
+    const escapeCell = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredApps.map((a) =>
+      [a.passportId, a.candidateName, a.phone, a.district, a.tradeLabel, a.role, a.readiness, a.verificationLevel, a.status]
+        .map(escapeCell)
+        .join(',')
+    );
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `greensetu-applicants-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    triggerToast(`Exported ${filteredApps.length} applicant(s) to CSV.`);
+  };
+
   return (
     <section className="employer-hub">
       {toastMsg && <div className="toast-banner" role="status">{toastMsg}</div>}
@@ -103,10 +143,16 @@ export default function EmployerPortal({ lang }: EmployerPortalProps) {
           </p>
         </div>
 
-        <button type="button" className="btn-ghost" onClick={fetchApplicants}>
-          <RefreshCw size={15} />
-          <span>Refresh Live</span>
-        </button>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" className="btn-secondary" onClick={handleExportCsv}>
+            <Download size={15} />
+            <span>Export CSV</span>
+          </button>
+          <button type="button" className="btn-ghost" onClick={fetchApplicants}>
+            <RefreshCw size={15} />
+            <span>Refresh Live</span>
+          </button>
+        </div>
       </div>
 
       <div className="kpi-grid">
@@ -136,25 +182,49 @@ export default function EmployerPortal({ lang }: EmployerPortalProps) {
       <div className="card">
         <div className="table-toolbar">
           <div>
-            <h3>Candidates Ready for Review</h3>
-            <p className="summary-text">Filter by oral trade verification status or shortlist directly.</p>
+            <h3>Candidates Ready for Review ({filteredApps.length})</h3>
+            <p className="summary-text">Search, filter by district/verification, or shortlist directly.</p>
           </div>
 
-          <div className="filter-pills" role="group" aria-label="Filter Applicants">
-            <button
-              type="button"
-              className={!verifiedOnly ? 'active' : ''}
-              onClick={() => setVerifiedOnly(false)}
+          <div className="employer-toolbar-controls">
+            <input
+              type="search"
+              className="search-input-compact"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search name, ID, role..."
+              aria-label="Search candidates"
+            />
+
+            <select
+              className="district-select-compact"
+              value={districtFilter}
+              onChange={(e) => setDistrictFilter(e.target.value)}
+              aria-label="Filter by district"
             >
-              All Applicants
-            </button>
-            <button
-              type="button"
-              className={verifiedOnly ? 'active' : ''}
-              onClick={() => setVerifiedOnly(true)}
-            >
-              Verified Only
-            </button>
+              {districtOptions.map((d) => (
+                <option key={d} value={d}>
+                  {d === 'all' ? 'All Districts' : d}
+                </option>
+              ))}
+            </select>
+
+            <div className="filter-pills" role="group" aria-label="Filter Applicants">
+              <button
+                type="button"
+                className={!verifiedOnly ? 'active' : ''}
+                onClick={() => setVerifiedOnly(false)}
+              >
+                All ({applications.length})
+              </button>
+              <button
+                type="button"
+                className={verifiedOnly ? 'active' : ''}
+                onClick={() => setVerifiedOnly(true)}
+              >
+                Verified Only
+              </button>
+            </div>
           </div>
         </div>
 
@@ -179,14 +249,16 @@ export default function EmployerPortal({ lang }: EmployerPortalProps) {
                     Loading live applications from backend store...
                   </td>
                 </tr>
-              ) : applications.length === 0 ? (
+              ) : filteredApps.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', padding: '28px', color: 'var(--muted)' }}>
-                    No applications yet. Go to Worker Voice Workspace, analyze any trade, and click 1-Tap Apply to see candidates appear here live!
+                  <td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: 'var(--muted)' }}>
+                    {applications.length === 0
+                      ? 'No applications yet. Go to Worker View, analyze any trade, and click 1-Tap Apply to see candidates appear here live!'
+                      : 'No matching candidates for the selected search or district filter.'}
                   </td>
                 </tr>
               ) : (
-                applications.map((app) => (
+                filteredApps.map((app) => (
                   <tr key={app.id}>
                     <td>
                       <strong>{app.candidateName}</strong>
@@ -212,13 +284,23 @@ export default function EmployerPortal({ lang }: EmployerPortalProps) {
                     <td>
                       <div className="job-btns">
                         {app.status === 'Applied' && (
-                          <button
-                            type="button"
-                            className="btn-apply"
-                            onClick={() => handleStatusUpdate(app, 'Shortlisted')}
-                          >
-                            <CheckCircle2 size={14} /> Shortlist
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              className="btn-apply"
+                              onClick={() => handleStatusUpdate(app, 'Shortlisted')}
+                            >
+                              <CheckCircle2 size={14} /> Shortlist
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-small"
+                              onClick={() => handleStatusUpdate(app, 'Interview Scheduled')}
+                              title="Schedule Interview directly"
+                            >
+                              <CalendarCheck size={14} /> Schedule
+                            </button>
+                          </>
                         )}
                         {app.status === 'Shortlisted' && (
                           <>
@@ -233,9 +315,19 @@ export default function EmployerPortal({ lang }: EmployerPortalProps) {
                           </>
                         )}
                         {app.status === 'Interview Scheduled' && (
-                          <span className="verified-stamp">
-                            <CalendarCheck size={12} /> Interview Scheduled
-                          </span>
+                          <>
+                            <span className="verified-stamp">
+                              <CalendarCheck size={12} /> Scheduled
+                            </span>
+                            <button
+                              type="button"
+                              className="btn-small"
+                              onClick={() => handleStatusUpdate(app, 'Applied')}
+                              title="Reset application status"
+                            >
+                              <RotateCcw size={12} />
+                            </button>
+                          </>
                         )}
                       </div>
                     </td>

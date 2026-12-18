@@ -2,10 +2,12 @@ import http from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extractTradeEntities } from './services/nlpExtractor.js';
 import { scoreCandidateDeterministically } from './services/skillScorer.js';
 import { hashPassword, signUserToken, verifyPassword, verifyUserToken } from './services/authHelper.js';
+import { SqliteStore } from './services/sqliteStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,12 +15,29 @@ const __dirname = path.dirname(__filename);
 const DEFAULT_PORT = Number(process.env.PORT || 5000);
 const CATALOG_PATH = path.resolve(__dirname, 'data/nsqfCatalog.json');
 const QUESTIONS_PATH = path.resolve(__dirname, 'data/tradeQuestions.json');
-const DEFAULT_STORE_PATH = path.resolve(__dirname, 'data/store.json');
+const DEFAULT_DB_PATH = path.resolve(__dirname, 'data/greensetu.db');
+const LEGACY_JSON_PATH = path.resolve(__dirname, 'data/store.json');
 const FRONTEND_DIST_DIR = path.resolve(__dirname, '../frontend/dist');
 
 const nsqfCatalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'));
 const tradeQuestions = JSON.parse(fs.readFileSync(QUESTIONS_PATH, 'utf8'));
 const VALID_TRADE_KEYS = Object.keys(nsqfCatalog);
+
+// Precompute static catalog response once in RAM for zero-overhead reads
+const CACHED_CATALOG_PAYLOAD = {
+  districts: ['Jaipur', 'Jodhpur', 'Kota', 'Bhiwadi', 'Udaipur'],
+  trades: VALID_TRADE_KEYS.map((key) => {
+    const item = nsqfCatalog[key];
+    return {
+      tradeKey: item.tradeKey,
+      tradeLabel: item.tradeLabel,
+      matchedRole: item.matchedRole,
+      scgjCode: item.scgjCode,
+      projectedSalary: item.projectedSalary,
+      requiredSkills: item.requiredSkills.map((s) => s.name)
+    };
+  })
+};
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -30,36 +49,6 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon'
 };
 
-function buildSeedUsers() {
-  const demoPwdHash = hashPassword('demo123');
-  return [
-    {
-      userId: 'user-demo-rajesh',
-      name: 'Rajesh Sharma',
-      phoneOrEmail: '9829011204',
-      passwordHash: demoPwdHash,
-      tradeKey: 'electrician',
-      district: 'Jaipur',
-      experienceYears: 4,
-      knowledgeLevel: 'advanced',
-      knownSkills: ['AC House Wiring', 'Multimeter Diagnostics', 'Circuit Safety & PPE', 'DC-to-AC String Inverters'],
-      createdAt: '2026-12-17T08:00:00.000Z'
-    },
-    {
-      userId: 'user-demo-ramesh',
-      name: 'Ramesh Choudhary',
-      phoneOrEmail: '9829022334',
-      passwordHash: demoPwdHash,
-      tradeKey: 'welder',
-      district: 'Kota',
-      experienceYears: 1,
-      knowledgeLevel: 'beginner',
-      knownSkills: ['Arc / MIG Structural Welding'],
-      createdAt: '2026-12-17T09:00:00.000Z'
-    }
-  ];
-}
-
 function sanitizeUser(u) {
   if (!u) return null;
   const copy = { ...u };
@@ -67,14 +56,26 @@ function sanitizeUser(u) {
   return copy;
 }
 
-function sendJson(res, status, payload) {
-  res.writeHead(status, {
+function sendJson(req, res, status, payload) {
+  const jsonStr = JSON.stringify(payload);
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  const baseHeaders = {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS'
-  });
-  res.end(JSON.stringify(payload));
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+    'Cache-Control': 'no-store'
+  };
+
+  if (jsonStr.length > 1024 && acceptEncoding.includes('gzip')) {
+    const compressed = zlib.gzipSync(jsonStr);
+    res.writeHead(status, { ...baseHeaders, 'Content-Encoding': 'gzip' });
+    res.end(compressed);
+    return;
+  }
+
+  res.writeHead(status, baseHeaders);
+  res.end(jsonStr);
 }
 
 async function tryServeFrontendAsset(pathname, res) {
@@ -92,7 +93,11 @@ async function tryServeFrontendAsset(pathname, res) {
   const ext = path.extname(fileToServe).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
   const data = await fsp.readFile(fileToServe);
-  res.writeHead(200, { 'Content-Type': contentType });
+  const isImmutable = pathname.startsWith('/assets/');
+  res.writeHead(200, {
+    'Content-Type': contentType,
+    'Cache-Control': isImmutable ? 'public, max-age=31536000, immutable' : 'no-cache'
+  });
   res.end(data);
   return true;
 }
@@ -115,70 +120,7 @@ async function readJsonBody(req) {
   }
 }
 
-export class PersistentStore {
-  constructor(storePath = DEFAULT_STORE_PATH) {
-    this.storePath = storePath;
-    this.queue = Promise.resolve();
-    this.ensureReady();
-  }
-
-  ensureReady() {
-    const dir = path.dirname(this.storePath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    if (!fs.existsSync(this.storePath)) {
-      const initial = {
-        nextPassportSeq: 1041,
-        users: buildSeedUsers(),
-        candidates: [],
-        applications: []
-      };
-      fs.writeFileSync(this.storePath, JSON.stringify(initial, null, 2), 'utf8');
-    } else {
-      try {
-        const current = JSON.parse(fs.readFileSync(this.storePath, 'utf8'));
-        if (!Array.isArray(current.users) || current.users.length === 0) {
-          current.users = buildSeedUsers();
-          fs.writeFileSync(this.storePath, JSON.stringify(current, null, 2), 'utf8');
-        }
-      } catch {
-        // Ignore parse error during init check
-      }
-    }
-  }
-
-  async read() {
-    const raw = await fsp.readFile(this.storePath, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed.users)) parsed.users = buildSeedUsers();
-    if (!Array.isArray(parsed.candidates)) parsed.candidates = [];
-    if (!Array.isArray(parsed.applications)) parsed.applications = [];
-    return parsed;
-  }
-
-  async transact(mutator) {
-    const run = this.queue.then(async () => {
-      const store = await this.read();
-      const result = await mutator(store);
-      const tmp = `${this.storePath}.tmp`;
-      const serialized = JSON.stringify(store, null, 2);
-      await fsp.writeFile(tmp, serialized, 'utf8');
-      try {
-        await fsp.rename(tmp, this.storePath);
-      } catch {
-        // Fallback when Windows/OneDrive briefly locks target file during rename
-        await fsp.writeFile(this.storePath, serialized, 'utf8');
-        await fsp.unlink(tmp).catch(() => {});
-      }
-      return result;
-    });
-    this.queue = run.catch(() => {});
-    return run;
-  }
-}
-
-function buildCapabilityProfileForUser(db, user, customTranscript) {
+function buildCapabilityProfileForUser(store, user, customTranscript = false) {
   const roleEntry = nsqfCatalog[user.tradeKey] || nsqfCatalog.electrician;
   const extracted = {
     tradeKey: roleEntry.tradeKey,
@@ -191,10 +133,10 @@ function buildCapabilityProfileForUser(db, user, customTranscript) {
   };
 
   const scored = scoreCandidateDeterministically(extracted, nsqfCatalog, user);
-  db.nextPassportSeq = (db.nextPassportSeq || 1040) + 1;
   const candidateId = `cand-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-  const passportId = `GS-2026-${db.nextPassportSeq}`;
-  const record = {
+  const passportId = store.nextPassportId();
+
+  return store.insertCandidate({
     candidateId,
     passportId,
     userId: user.userId,
@@ -203,18 +145,35 @@ function buildCapabilityProfileForUser(db, user, customTranscript) {
     selectedCertIds: [],
     ...scored,
     createdAt: new Date().toISOString()
+  });
+}
+
+function buildOpportunitiesPayload(store) {
+  const counts = store.getCounts();
+  return {
+    avgPayJumpPercent: 68,
+    openGreenRoles: 6950 + counts.applicationsCount,
+    tradesSupported: VALID_TRADE_KEYS.length,
+    candidatesAnalyzed: counts.candidatesCount,
+    verifiedWorkers: counts.verifiedWorkers,
+    applicationsCount: counts.applicationsCount,
+    topDistricts: [
+      { name: 'Jaipur', openRoles: 1850, focus: 'Solar PV & EV' },
+      { name: 'Jodhpur', openRoles: 1620, focus: 'Solar Parks & Smart Grid' },
+      { name: 'Bhiwadi', openRoles: 1410, focus: 'EV Fleet & Structure' },
+      { name: 'Kota', openRoles: 1180, focus: 'Green HVAC & Solar' },
+      { name: 'Udaipur', openRoles: 890, focus: 'PM-KUSUM & Plumbing' }
+    ]
   };
-  db.candidates.unshift(record);
-  return record;
 }
 
 export function createRequestHandler(store) {
-  async function getAuthenticatedUser(req, db) {
+  function getAuthenticatedUser(req) {
     const auth = req.headers.authorization || '';
     if (!auth.startsWith('Bearer ')) return null;
     const decoded = verifyUserToken(auth.slice(7).trim());
     if (!decoded?.userId) return null;
-    return db.users.find((u) => u.userId === decoded.userId) || null;
+    return store.getUserById(decoded.userId);
   }
 
   return async function handleRequest(req, res) {
@@ -235,75 +194,64 @@ export function createRequestHandler(store) {
     if (pathname.startsWith('/api') && typeof res.on === 'function') {
       res.on('finish', () => {
         const elapsed = Date.now() - startMs;
-        console.log(`[GreenSetu API] ${req.method} ${pathname} -> ${res.statusCode} (${elapsed}ms)`);
+        console.log(`[GreenSetu SQLite] ${req.method} ${pathname} -> ${res.statusCode} (${elapsed}ms)`);
       });
     }
 
     try {
-      // Serve built frontend if non-API browser request
       if (req.method === 'GET' && !pathname.startsWith('/api')) {
         const served = await tryServeFrontendAsset(pathname, res);
         if (served) return;
       }
 
+      // 0. Batched single-roundtrip bootstrap endpoint
+      if (req.method === 'GET' && pathname === '/api/bootstrap') {
+        const counts = store.getCounts();
+        const user = getAuthenticatedUser(req);
+        const candidateIdParam = url.searchParams.get('candidateId');
+        let activeProfile = null;
+
+        if (user) {
+          activeProfile = store.getLatestCandidateByUser(user.userId);
+        } else if (candidateIdParam) {
+          activeProfile = store.getCandidateById(candidateIdParam);
+        }
+
+        return sendJson(req, res, 200, {
+          ok: true,
+          dbEngine: 'sqlite-wal',
+          health: { ok: true, ...counts },
+          opportunities: buildOpportunitiesPayload(store),
+          catalog: CACHED_CATALOG_PAYLOAD,
+          demoUsers: store.listDemoUsers().map(sanitizeUser),
+          user: sanitizeUser(user),
+          profile: activeProfile
+        });
+      }
+
       // 1. GET /api/health
       if (req.method === 'GET' && pathname === '/api/health') {
-        const db = await store.read();
-        return sendJson(res, 200, {
+        return sendJson(req, res, 200, {
           ok: true,
-          usersCount: db.users.length,
-          candidatesCount: db.candidates.length,
-          applicationsCount: db.applications.length
+          dbEngine: 'sqlite-wal',
+          ...store.getCounts()
         });
       }
 
       // 1b. GET /api/catalog
       if (req.method === 'GET' && pathname === '/api/catalog') {
-        const trades = VALID_TRADE_KEYS.map((key) => {
-          const item = nsqfCatalog[key];
-          return {
-            tradeKey: item.tradeKey,
-            tradeLabel: item.tradeLabel,
-            matchedRole: item.matchedRole,
-            scgjCode: item.scgjCode,
-            projectedSalary: item.projectedSalary,
-            requiredSkills: item.requiredSkills.map((s) => s.name)
-          };
-        });
-        return sendJson(res, 200, {
-          districts: ['Jaipur', 'Jodhpur', 'Kota', 'Bhiwadi', 'Udaipur'],
-          trades
-        });
+        return sendJson(req, res, 200, CACHED_CATALOG_PAYLOAD);
       }
 
       // 1c. GET /api/opportunities
       if (req.method === 'GET' && pathname === '/api/opportunities') {
-        const db = await store.read();
-        const verifiedWorkers = db.candidates.filter(
-          (c) => c.verificationLevel === 'Level 1 Verified'
-        ).length;
-        return sendJson(res, 200, {
-          avgPayJumpPercent: 68,
-          openGreenRoles: 6950 + db.applications.length,
-          tradesSupported: VALID_TRADE_KEYS.length,
-          candidatesAnalyzed: db.candidates.length,
-          verifiedWorkers,
-          applicationsCount: db.applications.length,
-          topDistricts: [
-            { name: 'Jaipur', openRoles: 1850, focus: 'Solar PV & EV' },
-            { name: 'Jodhpur', openRoles: 1620, focus: 'Solar Parks & Smart Grid' },
-            { name: 'Bhiwadi', openRoles: 1410, focus: 'EV Fleet & Structure' },
-            { name: 'Kota', openRoles: 1180, focus: 'Green HVAC & Solar' },
-            { name: 'Udaipur', openRoles: 890, focus: 'PM-KUSUM & Plumbing' }
-          ]
-        });
+        return sendJson(req, res, 200, buildOpportunitiesPayload(store));
       }
 
       // === AUTHENTICATION ENDPOINTS ===
       if (req.method === 'GET' && pathname === '/api/auth/demo-users') {
-        const db = await store.read();
-        return sendJson(res, 200, {
-          users: db.users.slice(0, 4).map(sanitizeUser)
+        return sendJson(req, res, 200, {
+          users: store.listDemoUsers().map(sanitizeUser)
         });
       }
 
@@ -321,134 +269,105 @@ export function createRequestHandler(store) {
         const knownSkills = Array.isArray(body.knownSkills) ? body.knownSkills.map(String) : [];
 
         if (!name || !phoneOrEmail || password.length < 4) {
-          return sendJson(res, 400, {
+          return sendJson(req, res, 400, {
             error: 'Name, phone/email, and password (min 4 chars) are required'
           });
         }
 
-        const { user, profile } = await store.transact((db) => {
-          const exists = db.users.find(
-            (u) => u.phoneOrEmail.toLowerCase() === phoneOrEmail.toLowerCase()
-          );
-          if (exists) {
-            throw Object.assign(new Error('Account with this phone or email already exists'), {
-              statusCode: 409
-            });
-          }
+        if (store.getUserByPhone(phoneOrEmail)) {
+          return sendJson(req, res, 409, {
+            error: 'Account with this phone or email already exists'
+          });
+        }
 
-          const newUser = {
-            userId: `user-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-            name,
-            phoneOrEmail,
-            passwordHash: hashPassword(password),
-            tradeKey,
-            district,
-            experienceYears,
-            knowledgeLevel,
-            knownSkills,
-            createdAt: new Date().toISOString()
-          };
-          db.users.unshift(newUser);
-          const initialProfile = buildCapabilityProfileForUser(db, newUser, false);
-          return { user: sanitizeUser(newUser), profile: initialProfile };
+        const newUser = store.createUser({
+          userId: `user-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          name,
+          phoneOrEmail,
+          passwordHash: hashPassword(password),
+          tradeKey,
+          district,
+          experienceYears,
+          knowledgeLevel,
+          knownSkills,
+          createdAt: new Date().toISOString()
         });
 
-        const token = signUserToken({ userId: user.userId });
-        return sendJson(res, 201, { token, user, profile });
+        const initialProfile = buildCapabilityProfileForUser(store, newUser, false);
+        const token = signUserToken({ userId: newUser.userId });
+        return sendJson(req, res, 201, {
+          token,
+          user: sanitizeUser(newUser),
+          profile: initialProfile
+        });
       }
 
       if (req.method === 'POST' && pathname === '/api/auth/login') {
         const body = await readJsonBody(req);
-        const result = await store.transact((db) => {
-          const user = body.demoUserId
-            ? db.users.find((u) => u.userId === body.demoUserId)
-            : db.users.find(
-                (u) =>
-                  u.phoneOrEmail.toLowerCase() ===
-                  String(body.phoneOrEmail || '').trim().toLowerCase()
-              );
+        const user = body.demoUserId
+          ? store.getUserById(body.demoUserId)
+          : store.getUserByPhone(String(body.phoneOrEmail || '').trim());
 
-          if (!user) {
-            throw Object.assign(new Error('User account not found'), { statusCode: 401 });
-          }
-          if (!body.demoUserId && !verifyPassword(body.password, user.passwordHash)) {
-            throw Object.assign(new Error('Incorrect password'), { statusCode: 401 });
-          }
+        if (!user) {
+          return sendJson(req, res, 401, { error: 'User account not found' });
+        }
+        if (!body.demoUserId && !verifyPassword(body.password, user.passwordHash)) {
+          return sendJson(req, res, 401, { error: 'Incorrect password' });
+        }
 
-          let profile = db.candidates.find((c) => c.userId === user.userId);
-          if (!profile) {
-            profile = buildCapabilityProfileForUser(db, user, false);
-          }
-          return { user: sanitizeUser(user), profile };
+        let profile = store.getLatestCandidateByUser(user.userId);
+        if (!profile) {
+          profile = buildCapabilityProfileForUser(store, user, false);
+        }
+
+        const token = signUserToken({ userId: user.userId });
+        return sendJson(req, res, 200, {
+          token,
+          user: sanitizeUser(user),
+          profile
         });
-
-        const token = signUserToken({ userId: result.user.userId });
-        return sendJson(res, 200, { token, ...result });
       }
 
       if (req.method === 'GET' && pathname === '/api/auth/me') {
-        const db = await store.read();
-        const user = await getAuthenticatedUser(req, db);
+        const user = getAuthenticatedUser(req);
         if (!user) {
-          return sendJson(res, 401, { error: 'Not authenticated' });
+          return sendJson(req, res, 401, { error: 'Not authenticated' });
         }
-        const profile = db.candidates.find((c) => c.userId === user.userId) || null;
-        return sendJson(res, 200, { user: sanitizeUser(user), profile });
+        const profile = store.getLatestCandidateByUser(user.userId);
+        return sendJson(req, res, 200, { user: sanitizeUser(user), profile });
       }
 
       if (req.method === 'GET' && pathname === '/api/auth/history') {
-        const db = await store.read();
-        const user = await getAuthenticatedUser(req, db);
+        const user = getAuthenticatedUser(req);
         if (!user) {
-          return sendJson(res, 401, { error: 'Not authenticated' });
+          return sendJson(req, res, 401, { error: 'Not authenticated' });
         }
-        const candidates = db.candidates.filter((c) => c.userId === user.userId);
-        const candidateIds = new Set(candidates.map((c) => c.candidateId));
-        const applications = db.applications.filter(
-          (a) =>
-            candidateIds.has(a.candidateId) ||
-            a.phone === user.phoneOrEmail ||
-            a.candidateName.toLowerCase() === user.name.toLowerCase()
-        );
-        return sendJson(res, 200, { user: sanitizeUser(user), candidates, applications });
+        const candidates = store.listCandidatesByUser(user.userId);
+        const applications = store.listApplicationsForUser(user);
+        return sendJson(req, res, 200, { user: sanitizeUser(user), candidates, applications });
       }
 
       if (req.method === 'PATCH' && pathname === '/api/auth/capabilities') {
+        const user = getAuthenticatedUser(req);
+        if (!user) {
+          return sendJson(req, res, 401, { error: 'Please sign in to save your capabilities' });
+        }
         const body = await readJsonBody(req);
-        const updated = await store.transact((db) => {
-          const authHeader = req.headers.authorization || '';
-          const decoded = authHeader.startsWith('Bearer ')
-            ? verifyUserToken(authHeader.slice(7).trim())
-            : null;
-          const user = decoded?.userId
-            ? db.users.find((u) => u.userId === decoded.userId)
-            : null;
+        if (body.tradeKey && VALID_TRADE_KEYS.includes(body.tradeKey)) user.tradeKey = body.tradeKey;
+        if (body.district) user.district = String(body.district).trim();
+        if (body.experienceYears !== undefined) {
+          user.experienceYears = Math.min(25, Math.max(0, Number(body.experienceYears)));
+        }
+        if (['beginner', 'intermediate', 'advanced'].includes(body.knowledgeLevel)) {
+          user.knowledgeLevel = body.knowledgeLevel;
+        }
+        if (Array.isArray(body.knownSkills)) {
+          user.knownSkills = body.knownSkills.map(String);
+        }
 
-          if (!user) {
-            throw Object.assign(new Error('Please sign in to save your capabilities'), {
-              statusCode: 401
-            });
-          }
-
-          if (body.tradeKey && VALID_TRADE_KEYS.includes(body.tradeKey)) {
-            user.tradeKey = body.tradeKey;
-          }
-          if (body.district) user.district = String(body.district).trim();
-          if (body.experienceYears !== undefined) {
-            user.experienceYears = Math.min(25, Math.max(0, Number(body.experienceYears)));
-          }
-          if (['beginner', 'intermediate', 'advanced'].includes(body.knowledgeLevel)) {
-            user.knowledgeLevel = body.knowledgeLevel;
-          }
-          if (Array.isArray(body.knownSkills)) {
-            user.knownSkills = body.knownSkills.map(String);
-          }
-
-          const newProfile = buildCapabilityProfileForUser(db, user, false);
-          return { user: sanitizeUser(user), profile: newProfile };
-        });
-
-        return sendJson(res, 200, updated);
+        store.updateUserCapabilities(user);
+        const newProfile = buildCapabilityProfileForUser(store, user, false);
+        return sendJson(req, res, 200, { user: sanitizeUser(user), profile: newProfile });
       }
 
       // 2. POST /api/analyze
@@ -456,16 +375,12 @@ export function createRequestHandler(store) {
         const body = await readJsonBody(req);
         const transcript = String(body.transcript || '').trim();
         if (!transcript) {
-          return sendJson(res, 400, { error: 'Please speak or type your trade experience' });
+          return sendJson(req, res, 400, { error: 'Please speak or type your trade experience' });
         }
 
-        const dbRead = await store.read();
-        const signedInUser = await getAuthenticatedUser(req, dbRead);
-
+        const signedInUser = getAuthenticatedUser(req);
         const hints = {
-          district: body.district
-            ? String(body.district).trim()
-            : signedInUser?.district,
+          district: body.district ? String(body.district).trim() : signedInUser?.district,
           experienceYears:
             body.experienceYears !== undefined && body.experienceYears !== ''
               ? Number(body.experienceYears)
@@ -474,40 +389,32 @@ export function createRequestHandler(store) {
         const extracted = await extractTradeEntities(transcript, VALID_TRADE_KEYS, hints);
         const scored = scoreCandidateDeterministically(extracted, nsqfCatalog, signedInUser);
 
-        const savedProfile = await store.transact((db) => {
-          db.nextPassportSeq = (db.nextPassportSeq || 1040) + 1;
-          const candidateId = `cand-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-          const passportId = `GS-2026-${db.nextPassportSeq}`;
-          const record = {
-            candidateId,
-            passportId,
-            ...(signedInUser
-              ? {
-                  userId: signedInUser.userId,
-                  workerName: signedInUser.name,
-                  workerPhone: signedInUser.phoneOrEmail
-                }
-              : {}),
-            selectedCertIds: [],
-            ...scored,
-            createdAt: new Date().toISOString()
-          };
-          db.candidates.unshift(record);
-          return record;
+        const record = store.insertCandidate({
+          candidateId: `cand-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          passportId: store.nextPassportId(),
+          ...(signedInUser
+            ? {
+                userId: signedInUser.userId,
+                workerName: signedInUser.name,
+                workerPhone: signedInUser.phoneOrEmail
+              }
+            : {}),
+          selectedCertIds: [],
+          ...scored,
+          createdAt: new Date().toISOString()
         });
 
-        return sendJson(res, 201, savedProfile);
+        return sendJson(req, res, 201, record);
       }
 
       // 2b. GET /api/candidates/:id
       if (req.method === 'GET' && pathname.match(/^\/api\/candidates\/[^/]+$/)) {
         const candidateId = decodeURIComponent(pathname.replace('/api/candidates/', ''));
-        const db = await store.read();
-        const cand = db.candidates.find((c) => c.candidateId === candidateId);
+        const cand = store.getCandidateById(candidateId);
         if (!cand) {
-          return sendJson(res, 404, { error: 'Candidate record not found' });
+          return sendJson(req, res, 404, { error: 'Candidate record not found' });
         }
-        return sendJson(res, 200, cand);
+        return sendJson(req, res, 200, cand);
       }
 
       // 2c. PATCH /api/candidates/:id/certs
@@ -519,17 +426,14 @@ export function createRequestHandler(store) {
           ? body.selectedCertIds.map(String)
           : [];
 
-        const updated = await store.transact((db) => {
-          const cand = db.candidates.find((c) => c.candidateId === candidateId);
-          if (!cand) {
-            throw Object.assign(new Error('Candidate record not found'), { statusCode: 404 });
-          }
-          const validIds = new Set((cand.microCerts || []).map((m) => m.id));
-          cand.selectedCertIds = selectedCertIds.filter((id) => validIds.has(id));
-          return cand;
-        });
-
-        return sendJson(res, 200, updated);
+        const cand = store.getCandidateById(candidateId);
+        if (!cand) {
+          return sendJson(req, res, 404, { error: 'Candidate record not found' });
+        }
+        const validIds = new Set((cand.microCerts || []).map((m) => m.id));
+        cand.selectedCertIds = selectedCertIds.filter((id) => validIds.has(id));
+        store.updateCandidate(cand);
+        return sendJson(req, res, 200, cand);
       }
 
       // 3. GET /api/verify/:tradeKey
@@ -542,7 +446,7 @@ export function createRequestHandler(store) {
           questionHi,
           options
         }));
-        return sendJson(res, 200, { tradeKey, questions: sanitized });
+        return sendJson(req, res, 200, { tradeKey, questions: sanitized });
       }
 
       // 4. POST /api/candidates/:id/verify
@@ -552,46 +456,35 @@ export function createRequestHandler(store) {
         const body = await readJsonBody(req);
         const answers = body.answers || {};
 
-        const result = await store.transact((db) => {
-          const cand = db.candidates.find((c) => c.candidateId === candidateId);
-          if (!cand) {
-            throw Object.assign(new Error('Candidate record not found'), { statusCode: 404 });
+        const cand = store.getCandidateById(candidateId);
+        if (!cand) {
+          return sendJson(req, res, 404, { error: 'Candidate record not found' });
+        }
+
+        const qList = tradeQuestions[cand.tradeKey] || tradeQuestions.default;
+        let correctCount = 0;
+        for (const q of qList) {
+          if (answers[q.id] && answers[q.id] === q.correctOptionId) {
+            correctCount += 1;
           }
+        }
 
-          const qList = tradeQuestions[cand.tradeKey] || tradeQuestions.default;
-          let correctCount = 0;
-          for (const q of qList) {
-            if (answers[q.id] && answers[q.id] === q.correctOptionId) {
-              correctCount += 1;
-            }
-          }
+        const passed = correctCount >= 2;
+        if (passed && cand.verificationLevel !== 'Level 1 Verified') {
+          cand.verificationLevel = 'Level 1 Verified';
+          cand.verificationBonus = 10;
+          cand.readinessScore = Math.min(98, cand.baseReadiness + 10);
+          store.markCandidateVerified(candidateId, cand);
+        }
 
-          const passed = correctCount >= 2;
-          if (passed && cand.verificationLevel !== 'Level 1 Verified') {
-            cand.verificationLevel = 'Level 1 Verified';
-            cand.verificationBonus = 10;
-            cand.readinessScore = Math.min(98, cand.baseReadiness + 10);
-
-            for (const app of db.applications) {
-              if (app.candidateId === candidateId) {
-                app.verified = true;
-                app.verificationLevel = 'Level 1 Verified';
-                app.readiness = Math.min(98, app.readiness + 10);
-              }
-            }
-          }
-
-          return {
-            passed,
-            correctCount,
-            totalQuestions: qList.length,
-            verificationLevel: cand.verificationLevel,
-            verificationBonus: cand.verificationBonus,
-            readinessScore: cand.readinessScore
-          };
+        return sendJson(req, res, 200, {
+          passed,
+          correctCount,
+          totalQuestions: qList.length,
+          verificationLevel: cand.verificationLevel,
+          verificationBonus: cand.verificationBonus,
+          readinessScore: cand.readinessScore
         });
-
-        return sendJson(res, 200, result);
       }
 
       // 5. POST /api/applications
@@ -600,44 +493,32 @@ export function createRequestHandler(store) {
         const candidateName = String(body.candidateName || '').trim();
         const phone = String(body.phone || '').trim();
         if (!candidateName || !phone || !body.jobId) {
-          return sendJson(res, 400, { error: 'candidateName, phone, and jobId are required' });
+          return sendJson(req, res, 400, { error: 'candidateName, phone, and jobId are required' });
         }
 
-        const application = await store.transact((db) => {
-          const existing = db.applications.find(
-            (a) => a.candidateId === body.candidateId && a.jobId === body.jobId
-          );
-          if (existing) {
-            return existing;
-          }
-
-          const cand = db.candidates.find((c) => c.candidateId === body.candidateId);
-          const created = {
-            id: `app-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-            candidateId: body.candidateId || 'walkin',
-            passportId: body.passportId || cand?.passportId || 'GS-2026-1000',
-            candidateName,
-            phone,
-            tradeKey: cand?.tradeKey || body.tradeKey || 'electrician',
-            tradeLabel: cand?.extracted?.tradeLabel || body.tradeLabel || 'Skilled Trade',
-            district: cand?.extracted?.district || body.district || 'Jaipur',
-            jobId: String(body.jobId),
-            company: String(body.company || 'Green Employer'),
-            role: String(body.role || 'Green-Tech Technician'),
-            salary: String(body.salary || ''),
-            readiness: Number(body.readiness || cand?.readinessScore || 70),
-            verified: Boolean(body.verified || cand?.verificationLevel === 'Level 1 Verified'),
-            verificationLevel:
-              body.verificationLevel || cand?.verificationLevel || 'Self-Reported',
-            status: 'Applied',
-            appliedAt: new Date().toISOString()
-          };
-
-          db.applications.unshift(created);
-          return created;
+        const cand = body.candidateId ? store.getCandidateById(body.candidateId) : null;
+        const application = store.insertOrGetApplication({
+          id: `app-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          candidateId: body.candidateId || 'walkin',
+          passportId: body.passportId || cand?.passportId || 'GS-2026-1000',
+          candidateName,
+          phone,
+          tradeKey: cand?.tradeKey || body.tradeKey || 'electrician',
+          tradeLabel: cand?.extracted?.tradeLabel || body.tradeLabel || 'Skilled Trade',
+          district: cand?.extracted?.district || body.district || 'Jaipur',
+          jobId: String(body.jobId),
+          company: String(body.company || 'Green Employer'),
+          role: String(body.role || 'Green-Tech Technician'),
+          salary: String(body.salary || ''),
+          readiness: Number(body.readiness || cand?.readinessScore || 70),
+          verified: Boolean(body.verified || cand?.verificationLevel === 'Level 1 Verified'),
+          verificationLevel:
+            body.verificationLevel || cand?.verificationLevel || 'Self-Reported',
+          status: 'Applied',
+          appliedAt: new Date().toISOString()
         });
 
-        return sendJson(res, 201, { application });
+        return sendJson(req, res, 201, { application });
       }
 
       // 6a. GET /api/applications/by-candidate/:candidateId
@@ -645,19 +526,17 @@ export function createRequestHandler(store) {
         const candidateId = decodeURIComponent(
           pathname.replace('/api/applications/by-candidate/', '')
         );
-        const db = await store.read();
-        const applications = db.applications.filter((a) => a.candidateId === candidateId);
-        return sendJson(res, 200, { applications });
+        return sendJson(req, res, 200, {
+          applications: store.listApplicationsByCandidate(candidateId)
+        });
       }
 
       // 6b. GET /api/employer/applications
       if (req.method === 'GET' && pathname === '/api/employer/applications') {
         const verifiedOnly = url.searchParams.get('verifiedOnly') === 'true';
-        const db = await store.read();
-        const applications = verifiedOnly
-          ? db.applications.filter((a) => a.verified)
-          : db.applications;
-        return sendJson(res, 200, { applications });
+        return sendJson(req, res, 200, {
+          applications: store.listEmployerApplications(verifiedOnly)
+        });
       }
 
       // 6c. PATCH /api/applications/:id
@@ -665,39 +544,34 @@ export function createRequestHandler(store) {
         const appId = decodeURIComponent(pathname.replace('/api/applications/', ''));
         const body = await readJsonBody(req);
         if (!['Applied', 'Shortlisted', 'Interview Scheduled'].includes(body.status)) {
-          return sendJson(res, 400, { error: 'Invalid status value' });
+          return sendJson(req, res, 400, { error: 'Invalid status value' });
         }
 
-        const updated = await store.transact((db) => {
-          const target = db.applications.find((a) => a.id === appId);
-          if (!target) {
-            throw Object.assign(new Error('Application not found'), { statusCode: 404 });
-          }
-          target.status = body.status;
-          return target;
-        });
-
-        return sendJson(res, 200, { application: updated });
+        const updated = store.updateApplicationStatus(appId, body.status);
+        if (!updated) {
+          return sendJson(req, res, 404, { error: 'Application not found' });
+        }
+        return sendJson(req, res, 200, { application: updated });
       }
 
-      return sendJson(res, 404, { error: `Not found: ${req.method} ${pathname}` });
+      return sendJson(req, res, 404, { error: `Not found: ${req.method} ${pathname}` });
     } catch (err) {
-      return sendJson(res, err?.statusCode || 500, {
+      return sendJson(req, res, err?.statusCode || 500, {
         error: err?.message || 'Internal Server Error'
       });
     }
   };
 }
 
-export function createAppServer(storePath = DEFAULT_STORE_PATH) {
-  const store = new PersistentStore(storePath);
+export function createAppServer(dbPath = DEFAULT_DB_PATH, legacyJsonPath = LEGACY_JSON_PATH) {
+  const store = new SqliteStore(dbPath, legacyJsonPath);
   const handler = createRequestHandler(store);
   return { server: http.createServer(handler), store };
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const { server } = createAppServer();
+  const { server, store } = createAppServer();
 
   server.on('error', (err) => {
     if (err?.code === 'EADDRINUSE') {
@@ -711,12 +585,15 @@ if (isMain) {
   });
 
   server.listen(DEFAULT_PORT, () => {
-    console.log(`[GreenSetu API] Listening on http://127.0.0.1:${DEFAULT_PORT}`);
+    console.log(`[GreenSetu SQLite] Listening on http://127.0.0.1:${DEFAULT_PORT} (WAL mode)`);
   });
 
   const gracefulShutdown = (signal) => {
-    console.log(`[GreenSetu API] Received ${signal}, shutting down cleanly...`);
-    server.close(() => process.exit(0));
+    console.log(`[GreenSetu SQLite] Received ${signal}, shutting down cleanly...`);
+    server.close(() => {
+      store.close();
+      process.exit(0);
+    });
     setTimeout(() => process.exit(0), 2000).unref();
   };
   process.on('SIGINT', () => gracefulShutdown('SIGINT'));

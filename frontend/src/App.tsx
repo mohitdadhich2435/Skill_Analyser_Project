@@ -1,14 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   Activity, ArrowRight, Award, Leaf, LogIn, LogOut, Mic, UserCheck, UserPlus, WifiOff
 } from 'lucide-react';
 import ErrorBoundary from './components/ErrorBoundary';
 import VoiceOrb from './components/VoiceOrb';
-import SkillDashboard from './components/SkillDashboard';
-import EmployerPortal from './components/EmployerPortal';
-import AuthModal from './components/AuthModal';
-import MyCareerTracker from './components/MyCareerTracker';
-import { apiClient, getStoredUserToken, setStoredUserToken } from './services/apiClient';
+import { apiClient, setStoredUserToken } from './services/apiClient';
 import { flushOfflineQueue, getPendingApplications } from './utils/offlineQueue';
 import { stopSpeaking } from './utils/voice';
 import type {
@@ -21,6 +17,11 @@ import type {
 } from './types/profile';
 import './App.css';
 
+const SkillDashboard = lazy(() => import('./components/SkillDashboard'));
+const EmployerPortal = lazy(() => import('./components/EmployerPortal'));
+const AuthModal = lazy(() => import('./components/AuthModal'));
+const MyCareerTracker = lazy(() => import('./components/MyCareerTracker'));
+
 const ACTIVE_PROFILE_KEY = 'greensetu_active_profile';
 
 export default function App() {
@@ -29,6 +30,7 @@ export default function App() {
   const [lang, setLang] = useState<SupportedLang>('en-IN');
   const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
   const [isApiHealthy, setIsApiHealthy] = useState<boolean>(false);
+  const [dbBadge, setDbBadge] = useState<string>('');
   const [opportunities, setOpportunities] = useState<RajasthanOpportunities | null>(null);
   const [catalog, setCatalog] = useState<BackendCatalog | null>(null);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
@@ -59,6 +61,7 @@ export default function App() {
     }
   };
 
+  // Single fast round-trip bootstrap + offline queue auto-flush
   const probeHealthAndFlushQueue = useCallback(async () => {
     if (!navigator.onLine) {
       setIsOnline(false);
@@ -68,41 +71,34 @@ export default function App() {
 
     setIsOnline(true);
     try {
-      const health = await apiClient.checkHealth();
-      setIsApiHealthy(health.ok);
-
-      if (health.ok) {
-        apiClient.getOpportunities().then(setOpportunities).catch(() => {});
-        apiClient.getCatalog().then(setCatalog).catch(() => {});
-
-        if (getStoredUserToken()) {
-          try {
-            const me = await apiClient.getMe();
-            setCurrentUser(me.user);
-            if (me.profile) {
-              persistProfile(me.profile);
-            }
-          } catch {
-            setStoredUserToken(null);
-            setCurrentUser(null);
-          }
+      let cachedCandId: string | undefined;
+      try {
+        const cached = window.localStorage.getItem(ACTIVE_PROFILE_KEY);
+        if (cached) {
+          cachedCandId = (JSON.parse(cached) as SkillProfile)?.candidateId;
         }
-
-        try {
-          const cached = window.localStorage.getItem(ACTIVE_PROFILE_KEY);
-          if (cached) {
-            const parsed = JSON.parse(cached) as SkillProfile;
-            if (parsed?.candidateId) {
-              const fresh = await apiClient.getCandidate(parsed.candidateId);
-              persistProfile(fresh);
-            }
-          }
-        } catch {
-          // Keep cached local profile if candidate was not yet persisted
-        }
+      } catch {
+        // Ignore parse error
       }
 
-      if (health.ok && getPendingApplications().length > 0) {
+      const boot = await apiClient.bootstrap(cachedCandId);
+      setIsApiHealthy(boot.ok);
+      setDbBadge(boot.dbEngine === 'sqlite-wal' ? 'SQLite Fast' : 'API Live');
+      setOpportunities(boot.opportunities);
+      setCatalog(boot.catalog);
+
+      if (boot.user) {
+        setCurrentUser(boot.user);
+      } else {
+        setStoredUserToken(null);
+        setCurrentUser(null);
+      }
+
+      if (boot.profile) {
+        persistProfile(boot.profile);
+      }
+
+      if (boot.ok && getPendingApplications().length > 0) {
         const { syncedCount, remaining } = await flushOfflineQueue(async (item) => {
           await apiClient.submitApplication({
             candidateId: item.candidateId,
@@ -162,7 +158,7 @@ export default function App() {
 
     const stepTimer = setInterval(() => {
       setPipelineStep((prev) => (prev < 3 ? prev + 1 : prev));
-    }, 260);
+    }, 160);
 
     try {
       const result = await apiClient.analyzeTranscript(spokenText, lang, district, experienceYears);
@@ -229,7 +225,6 @@ export default function App() {
             </div>
           </button>
 
-          {/* Transformed Navbar Tabs when Signed In */}
           {currentUser && workspace === 'worker' && (
             <nav className="auth-nav-tabs" aria-label="Member Workspace Tabs">
               <button
@@ -277,7 +272,7 @@ export default function App() {
               {!isOnline
                 ? 'Offline Mode'
                 : isApiHealthy
-                  ? 'API Live'
+                  ? dbBadge || 'API Live'
                   : 'Reconnecting...'}
             </span>
 
@@ -312,7 +307,7 @@ export default function App() {
                   onClick={() => setAuthModalMode('register')}
                 >
                   <UserPlus size={14} />
-                  <span>Sign In / Up</span>
+                  <span>Sign Up</span>
                 </button>
               </div>
             )}
@@ -322,7 +317,7 @@ export default function App() {
               className="btn-portal-switch"
               onClick={() => setWorkspace((w) => (w === 'worker' ? 'employer' : 'worker'))}
             >
-              <span>{workspace === 'worker' ? 'Employer Portal' : 'Worker Voice'}</span>
+              <span>{workspace === 'worker' ? 'Employer Portal' : 'Worker View'}</span>
               <ArrowRight size={14} />
             </button>
           </div>
@@ -395,64 +390,68 @@ export default function App() {
           </div>
         )}
 
-        {workspace === 'employer' ? (
-          <EmployerPortal lang={lang} />
-        ) : currentUser && authView === 'tracker' ? (
-          <MyCareerTracker
-            currentUser={currentUser}
-            catalog={catalog}
-            lang={lang}
-            onOpenProfileOnRadar={(selectedProfile) => {
-              persistProfile(selectedProfile);
-              setAuthView('radar');
-            }}
-            onCapabilitiesSaved={(updatedUser, updatedProfile) => {
-              setCurrentUser(updatedUser);
-              persistProfile(updatedProfile);
-              setAuthView('radar');
-            }}
-          />
-        ) : (currentUser && authView === 'voice') || !profile ? (
-          <>
-            <VoiceOrb
-              lang={lang}
-              opportunities={opportunities}
+        <Suspense fallback={<div className="card" style={{ textAlign: 'center', padding: '32px' }}>Loading view...</div>}>
+          {workspace === 'employer' ? (
+            <EmployerPortal lang={lang} />
+          ) : currentUser && authView === 'tracker' ? (
+            <MyCareerTracker
+              currentUser={currentUser}
               catalog={catalog}
-              onAnalyze={handleAnalyze}
-              isLoading={isLoading}
-              pipelineStep={pipelineStep}
+              lang={lang}
+              onOpenProfileOnRadar={(selectedProfile) => {
+                persistProfile(selectedProfile);
+                setAuthView('radar');
+              }}
+              onCapabilitiesSaved={(updatedUser, updatedProfile) => {
+                setCurrentUser(updatedUser);
+                persistProfile(updatedProfile);
+                setAuthView('radar');
+              }}
             />
-            {analyzeError && (
-              <p className="error-text" style={{ textAlign: 'center', marginTop: '14px' }}>
-                {analyzeError}
-              </p>
-            )}
-          </>
-        ) : (
-          <SkillDashboard
-            key={profile.candidateId}
-            profile={profile}
-            currentUser={currentUser}
-            lang={lang}
-            isOnline={isOnline}
-            pendingApps={pendingApps}
-            onPendingChange={setPendingApps}
-            onProfileUpdate={persistProfile}
-            onUserUpdate={setCurrentUser}
-            onOpenAuth={() => setAuthModalMode('login')}
-            onReset={handleReset}
-          />
-        )}
+          ) : (currentUser && authView === 'voice') || !profile ? (
+            <>
+              <VoiceOrb
+                lang={lang}
+                opportunities={opportunities}
+                catalog={catalog}
+                onAnalyze={handleAnalyze}
+                isLoading={isLoading}
+                pipelineStep={pipelineStep}
+              />
+              {analyzeError && (
+                <p className="error-text" style={{ textAlign: 'center', marginTop: '14px' }}>
+                  {analyzeError}
+                </p>
+              )}
+            </>
+          ) : (
+            <SkillDashboard
+              key={profile.candidateId}
+              profile={profile}
+              currentUser={currentUser}
+              lang={lang}
+              isOnline={isOnline}
+              pendingApps={pendingApps}
+              onPendingChange={setPendingApps}
+              onProfileUpdate={persistProfile}
+              onUserUpdate={setCurrentUser}
+              onOpenAuth={() => setAuthModalMode('login')}
+              onReset={handleReset}
+            />
+          )}
+        </Suspense>
       </main>
 
       {authModalMode && (
-        <AuthModal
-          initialMode={authModalMode}
-          lang={lang}
-          catalog={catalog}
-          onClose={() => setAuthModalMode(null)}
-          onAuthSuccess={handleAuthSuccess}
-        />
+        <Suspense fallback={null}>
+          <AuthModal
+            initialMode={authModalMode}
+            lang={lang}
+            catalog={catalog}
+            onClose={() => setAuthModalMode(null)}
+            onAuthSuccess={handleAuthSuccess}
+          />
+        </Suspense>
       )}
     </ErrorBoundary>
   );

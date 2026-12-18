@@ -99,8 +99,21 @@ async function requestJson<T>(
 }
 
 export const apiClient = {
+  async bootstrap(candidateId?: string): Promise<{
+    ok: boolean;
+    dbEngine: string;
+    health: { ok: boolean; candidatesCount: number; applicationsCount: number };
+    opportunities: RajasthanOpportunities;
+    catalog: BackendCatalog;
+    demoUsers: UserAccount[];
+    user: UserAccount | null;
+    profile: SkillProfile | null;
+  }> {
+    const query = candidateId ? `?candidateId=${encodeURIComponent(candidateId)}` : '';
+    return requestJson(`/api/bootstrap${query}`, { timeoutMs: 2500 });
+  },
+
   async checkHealth(): Promise<{ ok: boolean; candidatesCount: number; applicationsCount: number }> {
-    resolvedApiBase = null;
     return requestJson('/api/health', { timeoutMs: 2200 });
   },
 

@@ -4,12 +4,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { PersistentStore, createRequestHandler } from '../server.js';
+import { createRequestHandler } from '../server.js';
+import { SqliteStore } from '../services/sqliteStore.js';
 
 function createTestHarness() {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greensetu-v2-'));
-  const storePath = path.join(tmpDir, 'store.json');
-  const store = new PersistentStore(storePath);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greensetu-sqlite-'));
+  const dbPath = path.join(tmpDir, 'greensetu.db');
+  const store = new SqliteStore(dbPath, null);
   const handler = createRequestHandler(store);
 
   async function apiJson(route, { method = 'GET', token, body } = {}) {
@@ -40,7 +41,10 @@ function createTestHarness() {
 
   return {
     apiJson,
-    cleanup: () => fs.rmSync(tmpDir, { recursive: true, force: true })
+    cleanup: () => {
+      store.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   };
 }
 
@@ -48,7 +52,13 @@ test('Deterministic 12-trade analyzer, 3-question verification, and persistent w
   const { apiJson, cleanup } = createTestHarness();
   t.after(cleanup);
 
-  // 1. Health & Live Rajasthan Opportunities check
+  // 1. Health, Bootstrap & Live Rajasthan Opportunities check
+  const boot0 = await apiJson('/api/bootstrap');
+  assert.equal(boot0.status, 200);
+  assert.equal(boot0.data.ok, true);
+  assert.equal(boot0.data.dbEngine, 'sqlite-wal');
+  assert.equal(boot0.data.catalog.trades.length, 12);
+
   const health0 = await apiJson('/api/health');
   assert.equal(health0.status, 200);
   assert.equal(health0.data.ok, true);

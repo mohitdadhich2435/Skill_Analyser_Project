@@ -1,7 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? '/Skill_Analyser_Project/' : '/',
   plugins: [react()],
   server: {
     port: 5173,
@@ -41,4 +42,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))
